@@ -57,16 +57,18 @@ se importan clases del backend. Los colores de Tailwind se definen como tokens
 en `App.css`.
 
 Los productos incluyen un arreglo `images` con hasta dos URLs públicas. El
-catálogo muestra la primera imagen en la tarjeta y ambas en el detalle; si el
-arreglo está vacío, conserva la ilustración de reemplazo.
+catálogo muestra la primera imagen en la tarjeta y el detalle presenta una
+imagen a la vez en una secuencia automática; al seleccionarla, puede ampliarse.
+Si el arreglo está vacío, se conserva la ilustración de reemplazo.
 
 ## Pago con tarjeta
 
 El catálogo permite agregar productos al carrito y pagar con tarjeta usando Wompi:
 
-1. El checkout obtiene desde la API los enlaces y tokens vigentes de aceptación, junto con la llave pública (`GET /api/v1/transactions/acceptance`), y presenta ambas aceptaciones por separado.
-2. Los datos de tarjeta se cifran en el navegador como JWE (RSA-OAEP-256 y A256GCM) y se envían directamente a Wompi para tokenización. PAN y CVC no se envían a la API de la tienda ni se guardan en almacenamiento local.
-3. La API recibe únicamente el token, cuotas, email, aceptación y productos/cantidades. El backend calcula el total desde la base de datos, firma y crea la transacción.
-4. El frontend muestra `PENDING` y consulta el estado mediante la API propia; no consulta Wompi directamente para verificar el pago.
+1. El checkout recopila primero los datos de entrega, después los datos de pago, muestra el resumen y finalmente el estado de la transacción. La dirección se guarda con la transacción; el carrito se conserva en el navegador.
+2. El checkout obtiene desde la API los enlaces y tokens vigentes de aceptación, junto con la llave pública (`GET /api/v1/transactions/acceptance`), y presenta ambas aceptaciones por separado.
+3. Los datos de tarjeta se cifran en el navegador como JWE (RSA-OAEP-256 y A256GCM) y se envían directamente a Wompi para tokenización. PAN y CVC no se envían a la API de la tienda ni se guardan en almacenamiento local.
+4. La API recibe únicamente el token, cuotas, email, dirección de entrega, aceptación y productos/cantidades. El backend calcula el total desde la base de datos, firma y crea la transacción.
+5. El frontend muestra `PENDING` y consulta el estado mediante la API propia; no consulta Wompi directamente para verificar el pago.
 
 `VITE_WOMPI_PUBLIC_KEY` se usa solo para tokenizar y se comprueba contra la llave pública que entrega la API. Las variables `VITE_*` se incluyen en el bundle público: no configures `WOMPI_PRIVATE_KEY` ni `WOMPI_INTEGRITY_SECRET` en este proyecto; pertenecen exclusivamente al backend. Esta integración no acredita por sí sola el cumplimiento PCI DSS: consulta el README del backend para conocer los límites y requisitos de validación.

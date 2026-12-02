@@ -10,6 +10,14 @@ describe('TransactionService', () => {
   const dto: CreateTransactionDto = {
     idempotencyKey: '2a0ed191-69da-4492-a3c1-c5c427918e60',
     items: [{ productId: 'product-1', quantity: 2 }],
+    shippingAddress: {
+      recipientName: 'Alex Customer',
+      phone: '+57 300 123 4567',
+      addressLine: 'Calle 10 # 20-30',
+      city: 'Bogotá',
+      department: 'Cundinamarca',
+      deliveryInstructions: '',
+    },
     customerEmail: 'customer@example.com',
     cardToken: 'tok_test_example',
     installments: 1,
@@ -75,6 +83,9 @@ describe('TransactionService', () => {
     );
     expect(JSON.stringify(repository.create.mock.calls[0]?.[0])).not.toContain(
       'tok_test_example',
+    );
+    expect(repository.create.mock.calls[0]?.[0].shippingAddress).toEqual(
+      dto.shippingAddress,
     );
     expect(transaction.status).toBe('PENDING');
   });

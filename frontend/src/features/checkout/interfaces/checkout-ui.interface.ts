@@ -1,0 +1,78 @@
+import type { FormEvent } from 'react'
+import type {
+  CartItem,
+  DeliveryInfo,
+  Transaction,
+  WompiAcceptance,
+} from '../types/checkout.types'
+import type { CardBrand } from '../utils/cardValidation'
+
+export type CheckoutStep = 'delivery' | 'payment' | 'summary' | 'status'
+
+export interface CheckoutDialogProps {
+  items: CartItem[]
+  onClose: () => void
+  onPaymentApproved: () => void
+}
+
+export interface DeliveryForm extends DeliveryInfo {
+  customerEmail: string
+}
+
+export interface PaymentForm {
+  cardHolder: string
+  cardNumber: string
+  expirationMonth: string
+  expirationYear: string
+  cvc: string
+  installments: string
+}
+
+export interface DeliveryStepProps {
+  delivery: DeliveryForm
+  onChange: <Key extends keyof DeliveryForm>(
+    key: Key,
+    value: DeliveryForm[Key],
+  ) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+}
+
+export interface PaymentStepProps {
+  acceptance: WompiAcceptance | null
+  acceptanceError: string | null
+  isLoadingAcceptance: boolean
+  cardBrand: CardBrand
+  form: PaymentForm
+  formError: string | null
+  acceptedTerms: boolean
+  acceptedPersonalData: boolean
+  onChange: <Key extends keyof PaymentForm>(
+    key: Key,
+    value: PaymentForm[Key],
+  ) => void
+  onAcceptedTermsChange: (accepted: boolean) => void
+  onAcceptedPersonalDataChange: (accepted: boolean) => void
+  onReloadAcceptance: () => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onBack: () => void
+}
+
+export interface SummaryStepProps {
+  items: CartItem[]
+  delivery: DeliveryForm
+  form: PaymentForm
+  cardBrand: CardBrand
+  total: number
+  formError: string | null
+  isSubmitting: boolean
+  onBack: () => void
+  onConfirm: () => void
+}
+
+export interface TransactionStatusPanelProps {
+  transaction: Transaction
+  error: string | null
+  isFinal: boolean
+  onRetryStatus: () => void
+  onClose: () => void
+}

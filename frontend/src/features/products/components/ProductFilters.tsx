@@ -55,21 +55,17 @@ export function ProductFilters({
       className="rounded-3xl border border-line bg-surface p-5 shadow-sm sm:p-6"
       onSubmit={handleSubmit}
     >
-      <div className="mb-5 flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-base font-bold text-ink">Encuentra tu próximo favorito</h2>
-          <p className="mt-1 text-sm text-muted">Busca por nombre y ajusta tu presupuesto.</p>
-        </div>
-        {hasFilters && (
+      {hasFilters && (
+        <div className="mb-5 flex justify-end">
           <button
-            className="shrink-0 text-sm font-semibold text-brand transition hover:text-brand-strong"
+            className="text-sm font-semibold text-brand transition hover:text-brand-strong"
             onClick={handleClear}
             type="button"
           >
             Limpiar
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="grid gap-3 md:grid-cols-[minmax(220px,1.8fr)_minmax(130px,1fr)_minmax(130px,1fr)_auto]">
         <label className="relative block">

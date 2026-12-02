@@ -38,13 +38,13 @@ export function CartDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/45 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-ink/45 backdrop-blur-sm"
       onClick={onClose}
     >
       <section
         aria-labelledby="cart-dialog-title"
         aria-modal="true"
-        className="relative my-auto w-full max-w-2xl overflow-hidden rounded-[28px] bg-surface shadow-2xl"
+        className="cart-drawer-enter flex h-full max-h-screen w-full max-w-lg flex-col overflow-hidden rounded-l-[28px] bg-surface shadow-2xl"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
       >
@@ -71,7 +71,7 @@ export function CartDialog({
         </div>
 
         {items.length === 0 ? (
-          <div className="px-6 py-14 text-center sm:px-8">
+          <div className="flex flex-1 flex-col items-center justify-center px-6 py-14 text-center sm:px-8">
             <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-brand-soft text-brand">
               <Icon className="size-7" name="bag" />
             </span>
@@ -89,7 +89,7 @@ export function CartDialog({
           </div>
         ) : (
           <>
-            <ul className="max-h-[50vh] divide-y divide-line overflow-y-auto px-6 sm:px-8">
+            <ul className="flex-1 divide-y divide-line overflow-y-auto px-6 sm:px-8">
               {items.map(({ product, quantity }) => (
                 <li
                   className="flex flex-wrap items-center justify-between gap-4 py-5"
@@ -145,7 +145,7 @@ export function CartDialog({
               ))}
             </ul>
 
-            <div className="border-t border-line bg-brand-pale px-6 py-5 sm:px-8">
+            <div className="mt-auto border-t border-line bg-brand-pale px-6 py-5 sm:px-8">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-muted">
                   Total estimado

@@ -13,6 +13,15 @@ export interface CardDetails extends Record<string, string> {
   card_holder: string
 }
 
+export interface DeliveryInfo {
+  recipientName: string
+  phone: string
+  addressLine: string
+  city: string
+  department: string
+  deliveryInstructions: string
+}
+
 export type TransactionStatus =
   | 'PENDING'
   | 'APPROVED'
@@ -42,6 +51,7 @@ export interface Transaction {
 export interface CreateTransactionPayload {
   idempotencyKey: string
   items: Array<{ productId: string; quantity: number }>
+  shippingAddress: DeliveryInfo
   customerEmail: string
   cardToken: string
   installments: number

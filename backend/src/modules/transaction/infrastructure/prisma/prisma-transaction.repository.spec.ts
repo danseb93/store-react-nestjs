@@ -28,12 +28,28 @@ describe('PrismaTransactionRepository', () => {
       createdAt: new Date('2026-12-02T10:00:00.000Z'),
       redirectUrl: null,
       installments: 1,
+      shippingAddress: {
+        recipientName: 'Alex Customer',
+        phone: '+57 300 123 4567',
+        addressLine: 'Calle 10 # 20-30',
+        city: 'Bogotá',
+        department: 'Cundinamarca',
+        deliveryInstructions: '',
+      },
     });
 
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           paymentMethod: { type: 'CARD', installments: 1 },
+          shippingAddress: {
+            recipientName: 'Alex Customer',
+            phone: '+57 300 123 4567',
+            addressLine: 'Calle 10 # 20-30',
+            city: 'Bogotá',
+            department: 'Cundinamarca',
+            deliveryInstructions: '',
+          },
         }),
       }),
     );

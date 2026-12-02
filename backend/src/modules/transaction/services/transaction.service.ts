@@ -117,6 +117,14 @@ export class TransactionService {
       createdAt: wompiTransaction.createdAt,
       redirectUrl: wompiTransaction.redirectUrl,
       installments: dto.installments,
+      shippingAddress: {
+        recipientName: dto.shippingAddress.recipientName,
+        phone: dto.shippingAddress.phone,
+        addressLine: dto.shippingAddress.addressLine,
+        city: dto.shippingAddress.city,
+        department: dto.shippingAddress.department,
+        deliveryInstructions: dto.shippingAddress.deliveryInstructions ?? '',
+      },
     };
 
     const savedTransaction = await this.transactionRepository.create(record);

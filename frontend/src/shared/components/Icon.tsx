@@ -1,5 +1,6 @@
 export type IconName =
   | 'bag'
+  | 'bag-plus'
   | 'box'
   | 'check'
   | 'chevron-left'
@@ -18,6 +19,7 @@ interface IconProps {
 
 const paths: Record<IconName, string> = {
   bag: 'M6 7h12l1 14H5L6 7Zm3 0a3 3 0 0 1 6 0',
+  'bag-plus': 'M6 7h12l1 14H5L6 7Zm3 0a3 3 0 0 1 6 0m-3 7h6m-3-3v6',
   box: 'm4 7 8-4 8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4m-8 4v10m-4-12 8-4',
   check: 'm5 12 4 4L19 6',
   'chevron-left': 'm15 18-6-6 6-6',
