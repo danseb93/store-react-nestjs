@@ -1,0 +1,206 @@
+import {
+  BadGatewayException,
+  GatewayTimeoutException,
+  Injectable,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  AcceptanceTerms,
+  CreateWompiTransaction,
+  WompiGateway,
+  WompiTransaction,
+} from '../../domain/wompi.gateway';
+import { TransactionStatus } from '../../domain/transaction.entity';
+
+function parseStatus(status: string): TransactionStatus {
+  switch (status) {
+    case 'PENDING':
+    case 'APPROVED':
+    case 'DECLINED':
+    case 'VOIDED':
+    case 'ERROR':
+      return status;
+    default:
+      throw new BadGatewayException('Wompi returned an unknown transaction status');
+  }
+}
+
+@Injectable()
+export class WompiClientService implements WompiGateway {
+  private readonly baseUrl: string;
+
+  constructor(private readonly configService: ConfigService) {
+    this.baseUrl = (
+      this.configService.get<string>('WOMPI_API_BASE_URL') ??
+      'https://api.wompi.co/v1'
+    ).replace(/\/+$/, '');
+  }
+
+  async getAcceptanceTerms(): Promise<AcceptanceTerms> {
+    const publicKey = this.configService.getOrThrow<string>('WOMPI_PUBLIC_KEY');
+    const payload = await this.request('/merchants/info', {
+      headers: { 'x-merchant-public-key': publicKey },
+    });
+    const data = this.readRecord(payload, 'merchant response').data;
+    const merchant = this.readRecord(data, 'merchant data');
+    const acceptance = this.readRecord(
+      merchant.presigned_acceptance,
+      'presigned acceptance',
+    );
+    const personalAuth = this.readRecord(
+      merchant.presigned_personal_data_auth,
+      'presigned personal data authorization',
+    );
+
+    return {
+      acceptanceToken: this.readString(
+        acceptance.acceptance_token,
+        'acceptance token',
+      ),
+      acceptanceUrl: this.readString(acceptance.permalink, 'acceptance URL'),
+      personalDataAuthToken: this.readString(
+        personalAuth.acceptance_token,
+        'personal data authorization token',
+      ),
+      personalDataAuthUrl: this.readString(
+        personalAuth.permalink,
+        'personal data authorization URL',
+      ),
+      publicKey,
+    };
+  }
+
+  async createTransaction(
+    data: CreateWompiTransaction,
+  ): Promise<WompiTransaction> {
+    const privateKey =
+      this.configService.getOrThrow<string>('WOMPI_PRIVATE_KEY');
+    const payload = await this.request('/transactions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${privateKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        acceptance_token: data.acceptanceToken,
+        accept_personal_auth: data.acceptPersonalAuth,
+        amount_in_cents: data.amountInCents,
+        currency: data.currency,
+        customer_email: data.customerEmail,
+        payment_method: data.paymentMethod,
+        payment_method_type: 'CARD',
+        reference: data.reference,
+        signature: data.signature,
+      }),
+    });
+
+    return this.readTransaction(payload);
+  }
+
+  async getTransaction(id: string): Promise<WompiTransaction> {
+    const privateKey =
+      this.configService.getOrThrow<string>('WOMPI_PRIVATE_KEY');
+    const payload = await this.request(
+      `/transactions/${encodeURIComponent(id)}`,
+      { headers: { Authorization: `Bearer ${privateKey}` } },
+    );
+
+    return this.readTransaction(payload);
+  }
+
+  private async request(
+    path: string,
+    init: RequestInit,
+  ): Promise<unknown> {
+    let response: Response;
+    try {
+      response = await fetch(`${this.baseUrl}${path}`, {
+        ...init,
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TimeoutError') {
+        throw new GatewayTimeoutException('Wompi request timed out');
+      }
+
+      throw new BadGatewayException('Unable to connect to Wompi');
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      throw new BadGatewayException('Wompi returned an invalid response');
+    }
+
+    if (!response.ok) {
+      throw new BadGatewayException(
+        `Wompi request failed with status ${response.status}`,
+      );
+    }
+
+    return payload;
+  }
+
+  private readTransaction(payload: unknown): WompiTransaction {
+    const data = this.readRecord(
+      this.readRecord(payload, 'transaction response').data,
+      'transaction data',
+    );
+    const status = parseStatus(
+      this.readString(data.status, 'transaction status'),
+    );
+
+    const createdAt = new Date(
+      this.readString(data.created_at, 'transaction creation time'),
+    );
+    if (Number.isNaN(createdAt.getTime())) {
+      throw new BadGatewayException(
+        'Wompi returned an invalid transaction creation time',
+      );
+    }
+
+    return {
+      id: this.readString(data.id, 'transaction ID'),
+      reference: this.readString(data.reference, 'transaction reference'),
+      createdAt,
+      amountInCents: this.readNumber(
+        data.amount_in_cents,
+        'transaction amount',
+      ),
+      currency: this.readString(data.currency, 'transaction currency'),
+      status,
+      statusMessage:
+        typeof data.status_message === 'string' ? data.status_message : null,
+      redirectUrl:
+        typeof data.redirect_url === 'string' ? data.redirect_url : null,
+    };
+  }
+
+  private readRecord(
+    value: unknown,
+    field: string,
+  ): Record<string, unknown> {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      throw new BadGatewayException(`Wompi returned invalid ${field}`);
+    }
+
+    return value as Record<string, unknown>;
+  }
+
+  private readString(value: unknown, field: string): string {
+    if (typeof value !== 'string' || value.length === 0) {
+      throw new BadGatewayException(`Wompi returned invalid ${field}`);
+    }
+
+    return value;
+  }
+
+  private readNumber(value: unknown, field: string): number {
+    if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+      throw new BadGatewayException(`Wompi returned invalid ${field}`);
+    }
+
+    return value;
+  }
+}

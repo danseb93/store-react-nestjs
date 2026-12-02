@@ -1,0 +1,18 @@
+export type TransactionStatus =
+  | 'PENDING'
+  | 'APPROVED'
+  | 'DECLINED'
+  | 'VOIDED'
+  | 'ERROR'
+  | 'PROCESSING';
+
+export class Transaction {
+  id!: string;
+  amountInCents!: number;
+  status!: TransactionStatus;
+  statusMessage?: string | null;
+  reference!: string;
+  currency!: string;
+  createdAt!: Date;
+  redirectUrl?: string | null;
+}
