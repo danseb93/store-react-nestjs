@@ -1,12 +1,15 @@
+import { ProductCatalogScreen } from './features/products/screens/ProductCatalogScreen'
+import { SiteFooter } from './shared/components/SiteFooter'
+import { SiteHeader } from './shared/components/SiteHeader'
+
 function App() {
   return (
-    <div className="App">
-      <h1>Hello Vite + React!</h1>
-      <div className="card">
-        <button onClick={() => console.log('Hello Vite + React!')}>
-          Click me
-        </button>
-      </div>
+    <div className="min-h-screen bg-canvas text-ink">
+      <SiteHeader />
+      <main>
+        <ProductCatalogScreen />
+      </main>
+      <SiteFooter />
     </div>
   )
 }

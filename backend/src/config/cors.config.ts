@@ -3,15 +3,22 @@ import { ConfigService } from "@nestjs/config";
 import { INestApplication } from "@nestjs/common";
 
 export function getAllowedCorsOrigins(configService: ConfigService): string[] {
-  const configuredOrigins = configService
-    .get<string>("CORS_ORIGINS")
+  const configuredOrigins = (
+    configService.get<string>("CORS_ORIGINS") ||
+    configService.get<string>("CORS_ORIGIN")
+  )
     ?.split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
 
   return configuredOrigins?.length
     ? configuredOrigins
-    : ["http://localhost:3000", "http://localhost:8081"];
+    : [
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://localhost:8081",
+        "http://127.0.0.1:5173",
+      ];
 }
 
 export function setupCors(app: INestApplication) {

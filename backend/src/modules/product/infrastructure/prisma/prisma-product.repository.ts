@@ -14,15 +14,27 @@ export class PrismaProductRepository implements ProductRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(
-    { page, limit }: ProductPagination,
+    { page, limit, name, minPrice, maxPrice }: ProductPagination,
   ): Promise<PaginatedProducts> {
+    const where = {
+      ...(name ? { name: { contains: name, mode: 'insensitive' as const } } : {}),
+      ...(minPrice !== undefined || maxPrice !== undefined
+        ? {
+            price: {
+              ...(minPrice !== undefined ? { gte: minPrice } : {}),
+              ...(maxPrice !== undefined ? { lte: maxPrice } : {}),
+            },
+          }
+        : {}),
+    };
     const [products, total] = await Promise.all([
       this.prisma.product.findMany({
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: 'desc' },
+        where,
       }),
-      this.prisma.product.count(),
+      this.prisma.product.count({ where }),
     ]);
 
     return {

@@ -26,7 +26,7 @@ Backend de la tienda desarrollado con NestJS y TypeScript. Expone el estado de l
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/v1` | Estado general de la API |
-| `GET` | `/api/v1/products` | Obtener todos los productos |
+| `GET` | `/api/v1/products` | Obtener productos paginados; acepta `page`, `limit`, `name`, `minPrice` y `maxPrice` |
 | `GET` | `/api/v1/products/:id` | Obtener un producto por ID |
 | `POST` | `/api/v1/products` | Crear un producto |
 | `PATCH` | `/api/v1/products/:id` | Actualizar un producto |
