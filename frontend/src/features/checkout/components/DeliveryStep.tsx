@@ -10,6 +10,10 @@ export function DeliveryStep({ delivery, onChange, onSubmit }: DeliveryStepProps
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold text-ink">
+          País
+          <input autoComplete="country-name" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none" readOnly value="Colombia" />
+        </label>
+        <label className="block text-sm font-semibold text-ink">
           Nombre de quien recibe
           <input autoComplete="name" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={120} minLength={2} onChange={(event) => onChange('recipientName', event.target.value)} required value={delivery.recipientName} />
         </label>
@@ -18,8 +22,8 @@ export function DeliveryStep({ delivery, onChange, onSubmit }: DeliveryStepProps
           <input autoComplete="email" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={254} onChange={(event) => onChange('customerEmail', event.target.value)} required type="email" value={delivery.customerEmail} />
         </label>
         <label className="block text-sm font-semibold text-ink">
-          Teléfono
-          <input autoComplete="tel" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={30} minLength={7} onChange={(event) => onChange('phone', event.target.value)} required type="tel" value={delivery.phone} />
+          Teléfono (incluye código de país)
+          <input autoComplete="tel" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={30} minLength={7} onChange={(event) => onChange('phone', event.target.value)} placeholder="573109999999" required type="tel" value={delivery.phone} />
         </label>
         <label className="block text-sm font-semibold text-ink">
           Departamento
@@ -28,6 +32,10 @@ export function DeliveryStep({ delivery, onChange, onSubmit }: DeliveryStepProps
         <label className="block text-sm font-semibold text-ink">
           Ciudad o municipio
           <input autoComplete="address-level2" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={100} minLength={2} onChange={(event) => onChange('city', event.target.value)} required value={delivery.city} />
+        </label>
+        <label className="block text-sm font-semibold text-ink">
+          Código postal
+          <input autoComplete="postal-code" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={20} minLength={3} onChange={(event) => onChange('postalCode', event.target.value)} required value={delivery.postalCode} />
         </label>
         <label className="block text-sm font-semibold text-ink sm:col-span-2">
           Dirección

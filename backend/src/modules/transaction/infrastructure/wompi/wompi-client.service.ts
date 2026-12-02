@@ -91,6 +91,18 @@ export class WompiClientService implements WompiGateway {
         customer_email: data.customerEmail,
         payment_method: data.paymentMethod,
         payment_method_type: 'CARD',
+        shipping_address: {
+          address_line_1: data.shippingAddress.addressLine1,
+          ...(data.shippingAddress.addressLine2
+            ? { address_line_2: data.shippingAddress.addressLine2 }
+            : {}),
+          country: data.shippingAddress.country,
+          region: data.shippingAddress.region,
+          city: data.shippingAddress.city,
+          name: data.shippingAddress.name,
+          phone_number: data.shippingAddress.phoneNumber,
+          postal_code: data.shippingAddress.postalCode,
+        },
         reference: data.reference,
         signature: data.signature,
       }),

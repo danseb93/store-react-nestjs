@@ -14,7 +14,7 @@ export function ProductDetailsContent({ product, onAddToCart }: ProductDetailsPr
         {images.length > 0 ? (
           <>
             {images.map((image, imageIndex) => (
-              <img alt={imageIndex === details.currentImageIndex ? `${product.name} - imagen ${details.currentImageIndex + 1} de ${images.length}` : ''} aria-hidden={imageIndex !== details.currentImageIndex} className={`absolute inset-3 size-[calc(100%-1.5rem)] cursor-zoom-in rounded-2xl object-contain transition-opacity duration-1000 ease-in-out ${imageIndex === details.currentImageIndex ? 'opacity-100' : 'opacity-0'}`} key={`${image}-${imageIndex}`} onClick={() => details.setIsImageExpanded(true)} src={image} />
+              <img alt={imageIndex === details.currentImageIndex ? `${product.name} - imagen ${details.currentImageIndex + 1} de ${images.length}` : ''} aria-hidden={imageIndex !== details.currentImageIndex} className={`absolute inset-3 size-[calc(100%-1.5rem)] cursor-zoom-in rounded-2xl object-contain transition-opacity duration-300 ease-in-out ${imageIndex === details.currentImageIndex ? 'opacity-100' : 'opacity-0'}`} key={`${image}-${imageIndex}`} onClick={() => details.setIsImageExpanded(true)} src={image} />
             ))}
             {images.length > 1 && !details.isImageExpanded && (
               <>

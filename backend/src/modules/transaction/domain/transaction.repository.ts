@@ -6,12 +6,14 @@ export interface CheckoutProduct {
 }
 
 export interface ShippingAddressRecord {
-  recipientName: string;
-  phone: string;
-  addressLine: string;
+  addressLine1: string;
+  addressLine2?: string;
+  country: 'CO';
+  region: string;
   city: string;
-  department: string;
-  deliveryInstructions: string;
+  name: string;
+  phoneNumber: string;
+  postalCode: string;
 }
 
 export interface CreateTransactionRecord {

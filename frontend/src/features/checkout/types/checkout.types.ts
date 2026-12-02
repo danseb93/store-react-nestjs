@@ -14,11 +14,13 @@ export interface CardDetails extends Record<string, string> {
 }
 
 export interface DeliveryInfo {
+  country: 'CO'
   recipientName: string
   phone: string
   addressLine: string
   city: string
   department: string
+  postalCode: string
   deliveryInstructions: string
 }
 

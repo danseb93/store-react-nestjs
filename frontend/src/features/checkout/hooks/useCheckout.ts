@@ -19,12 +19,14 @@ import { useCheckoutPolling } from './useCheckoutPolling'
 import { getCheckoutErrorMessage } from '../utils/checkoutErrors'
 
 export const EMPTY_DELIVERY: DeliveryForm = {
+  country: 'CO',
   recipientName: '',
   customerEmail: '',
   phone: '',
   addressLine: '',
   city: '',
   department: '',
+  postalCode: '',
   deliveryInstructions: '',
 }
 
@@ -120,11 +122,13 @@ export function useCheckout(
         idempotencyKey,
         items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
         shippingAddress: {
+          country: delivery.country,
           recipientName: delivery.recipientName.trim(),
           phone: delivery.phone.trim(),
           addressLine: delivery.addressLine.trim(),
           city: delivery.city.trim(),
           department: delivery.department.trim(),
+          postalCode: delivery.postalCode.trim(),
           deliveryInstructions: delivery.deliveryInstructions.trim(),
         },
         customerEmail: delivery.customerEmail.trim(),

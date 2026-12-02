@@ -39,7 +39,7 @@ export function ProductCard({
               <img
                 alt={imageIndex === currentImageIndex ? product.name : ''}
                 aria-hidden={imageIndex !== currentImageIndex}
-                className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 ease-in-out motion-reduce:transition-none group-hover:scale-105 ${
+                className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ease-in-out motion-reduce:transition-none group-hover:scale-105 ${
                   imageIndex === currentImageIndex ? 'opacity-100' : 'opacity-0'
                 }`}
                 key={`${image}-${imageIndex}`}

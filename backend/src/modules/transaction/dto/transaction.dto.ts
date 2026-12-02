@@ -5,11 +5,13 @@ import {
   IsBoolean,
   IsDefined,
   IsEmail,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -37,35 +39,52 @@ export class TransactionItemDto {
 }
 
 export class ShippingAddressDto {
+  @ApiProperty({ description: 'ISO 3166-1 alpha-2 country code', example: 'CO' })
+  @IsIn(['CO'])
+  country: 'CO';
+
   @ApiProperty({ example: 'Alex Customer', maxLength: 120 })
   @IsString()
+  @Matches(/\S/)
   @MinLength(2)
   @MaxLength(120)
   recipientName: string;
 
   @ApiProperty({ example: '+57 300 123 4567', maxLength: 30 })
   @IsString()
+  @Matches(/^\+?\d[\d\s()-]{5,28}$/)
   @MinLength(7)
   @MaxLength(30)
   phone: string;
 
   @ApiProperty({ example: 'Calle 10 # 20-30', maxLength: 255 })
   @IsString()
+  @Matches(/\S/)
   @MinLength(5)
   @MaxLength(255)
   addressLine: string;
 
   @ApiProperty({ example: 'Bogotá', maxLength: 100 })
   @IsString()
+  @Matches(/\S/)
   @MinLength(2)
   @MaxLength(100)
   city: string;
 
   @ApiProperty({ example: 'Cundinamarca', maxLength: 100 })
   @IsString()
+  @Matches(/\S/)
   @MinLength(2)
   @MaxLength(100)
   department: string;
+
+  @ApiProperty({ example: '111111', maxLength: 20 })
+  @IsString()
+  @IsNotEmpty()
+  @Matches(/\S/)
+  @MinLength(3)
+  @MaxLength(20)
+  postalCode: string;
 
   @ApiPropertyOptional({ example: 'Timbre 4, dejar en recepción', maxLength: 500 })
   @IsString()

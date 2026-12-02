@@ -29,12 +29,13 @@ describe('PrismaTransactionRepository', () => {
       redirectUrl: null,
       installments: 1,
       shippingAddress: {
-        recipientName: 'Alex Customer',
-        phone: '+57 300 123 4567',
-        addressLine: 'Calle 10 # 20-30',
+        addressLine1: 'Calle 10 # 20-30',
+        country: 'CO',
+        region: 'Cundinamarca',
         city: 'Bogotá',
-        department: 'Cundinamarca',
-        deliveryInstructions: '',
+        name: 'Alex Customer',
+        phoneNumber: '+57 300 123 4567',
+        postalCode: '111111',
       },
     });
 
@@ -43,12 +44,13 @@ describe('PrismaTransactionRepository', () => {
         data: expect.objectContaining({
           paymentMethod: { type: 'CARD', installments: 1 },
           shippingAddress: {
-            recipientName: 'Alex Customer',
-            phone: '+57 300 123 4567',
-            addressLine: 'Calle 10 # 20-30',
+            address_line_1: 'Calle 10 # 20-30',
+            country: 'CO',
+            region: 'Cundinamarca',
             city: 'Bogotá',
-            department: 'Cundinamarca',
-            deliveryInstructions: '',
+            name: 'Alex Customer',
+            phone_number: '+57 300 123 4567',
+            postal_code: '111111',
           },
         }),
       }),
