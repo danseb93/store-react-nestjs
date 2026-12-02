@@ -1,0 +1,35 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Products {
+  id          String         @id
+  name        String         @db.VarChar(200)
+  description String         @db.VarChar(500)
+  quantity    Int
+  price       Float
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+
+model Transactions {
+  id                String   @id
+  createdAt         DateTime @map("created_at")
+  amountInCents     Int      @map("amount_in_cents")
+  status            String
+  reference         String
+  customerEmail     String   @map("customer_email")
+  currency          String
+  paymentMethodType String   @map("payment_method_type")
+  paymentMethod     Json     @map("payment_method")
+  shippingAddress   Json     @map("shipping_address")
+  redirectUrl       String   @map("redirect_url")
+  paymentLinkId     String?  @map("payment_link_id")
+}
