@@ -85,7 +85,7 @@ El backend utiliza [`.env`](.env). Los valores incluidos son adecuados para desa
 | `DATABASE_IDLE_TIMEOUT_MS` | Timeout de conexiones inactivas | `30000` |
 | `SWAGGER_USER` | Usuario básico de `/docs` | `admin` |
 | `SWAGGER_PASSWORD` | Contraseña básica de `/docs` | Solo valor de desarrollo |
-| `WOMPI_API_BASE_URL` | URL base de Wompi Colombia | `https://api.wompi.co/v1` |
+| `WOMPI_API_BASE_URL` | URL base del ambiente de Wompi | `https://sandbox.wompi.co/v1` |
 | `WOMPI_PUBLIC_KEY` | Llave pública; se entrega al UI para tokenizar con Wompi | Llave de pruebas `pub_test_...` |
 | `WOMPI_PRIVATE_KEY` | Llave privada usada exclusivamente por el backend | Llave de pruebas `prv_test_...` |
 | `WOMPI_INTEGRITY_SECRET` | Secreto para la firma SHA-256 de integridad | Configurado en Wompi |
@@ -98,7 +98,7 @@ DATABASE_URL=postgresql://store_user:store_password@localhost:5432/store_db?sche
 
 El nombre `db` solo se resuelve desde otros contenedores conectados a la red de Docker Compose; no se resuelve al ejecutar NestJS directamente en Windows.
 
-Configura las credenciales de Wompi en `backend/.env` con llaves del entorno de pruebas (`test`) para desarrollo. Nunca expongas `WOMPI_PRIVATE_KEY` ni `WOMPI_INTEGRITY_SECRET` en el frontend, Swagger o repositorios públicos. Para producción, usa secretos de infraestructura y las llaves `prod` correspondientes.
+Configura las credenciales de Wompi en `backend/.env` con llaves del entorno de pruebas (`test`) y `WOMPI_API_BASE_URL=https://sandbox.wompi.co/v1` para desarrollo. Para producción, usa `https://production.wompi.co/v1` junto con las llaves y el secreto `prod` correspondientes. Nunca expongas `WOMPI_PRIVATE_KEY` ni `WOMPI_INTEGRITY_SECRET` en el frontend, Swagger o repositorios públicos.
 
 ## Flujo de pago con tarjeta
 

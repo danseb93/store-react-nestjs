@@ -13,6 +13,9 @@ import {
   IsOptional,
   Min,
   MaxLength,
+  IsArray,
+  ArrayMaxSize,
+  IsUrl,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PRODUCT_EXAMPLES } from '../product.examples';
@@ -66,6 +69,26 @@ export class CreateProductDto {
   @IsNumber({}, { message: 'Price must be a valid number' })
   @IsPositive({ message: 'Price must be greater than 0' })
   readonly price: number;
+
+  @ApiPropertyOptional({
+    description: 'Public image URLs for the product (up to two)',
+    type: [String],
+    example: ['https://cdn.example.com/product/image-1.jpg'],
+    maxItems: 2,
+  })
+  @IsOptional()
+  @IsArray({ message: 'Images must be an array' })
+  @ArrayMaxSize(2, { message: 'A product can have at most two images' })
+  @IsString({ each: true, message: 'Each image reference must be a string' })
+  @IsUrl(
+    { protocols: ['http', 'https'], require_protocol: true },
+    { each: true, message: 'Each image reference must be a valid HTTP URL' },
+  )
+  @MaxLength(2048, {
+    each: true,
+    message: 'Each image reference must be shorter than 2048 characters',
+  })
+  readonly images?: string[];
 }
 
 export class UpdateProductDto extends PartialType(CreateProductDto) {}
@@ -160,6 +183,24 @@ export class ProductDto {
   @IsNumber({}, { message: 'Price must be a valid number' })
   @IsPositive({ message: 'Price must be greater than 0' })
   readonly price: number;
+
+  @ApiProperty({
+    description: 'Public image URLs for the product',
+    type: [String],
+    example: ['https://cdn.example.com/product/image-1.jpg'],
+  })
+  @IsArray({ message: 'Images must be an array' })
+  @ArrayMaxSize(2, { message: 'A product can have at most two images' })
+  @IsString({ each: true, message: 'Each image reference must be a string' })
+  @IsUrl(
+    { protocols: ['http', 'https'], require_protocol: true },
+    { each: true, message: 'Each image reference must be a valid HTTP URL' },
+  )
+  @MaxLength(2048, {
+    each: true,
+    message: 'Each image reference must be shorter than 2048 characters',
+  })
+  readonly images: string[];
 
   @ApiProperty({
     description: 'Creation timestamp in ISO 8601 format',

@@ -2,6 +2,7 @@ import {
   BadGatewayException,
   GatewayTimeoutException,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -27,12 +28,13 @@ function parseStatus(status: string): TransactionStatus {
 
 @Injectable()
 export class WompiClientService implements WompiGateway {
+  private readonly logger = new Logger(WompiClientService.name);
   private readonly baseUrl: string;
 
   constructor(private readonly configService: ConfigService) {
     this.baseUrl = (
       this.configService.get<string>('WOMPI_API_BASE_URL') ??
-      'https://api.wompi.co/v1'
+      'https://sandbox.wompi.co/v1'
     ).replace(/\/+$/, '');
   }
 
@@ -112,6 +114,9 @@ export class WompiClientService implements WompiGateway {
     path: string,
     init: RequestInit,
   ): Promise<unknown> {
+    const method = init.method ?? 'GET';
+    this.logger.log(`Requesting Wompi ${method} ${path}`);
+
     let response: Response;
     try {
       response = await fetch(`${this.baseUrl}${path}`, {
@@ -120,9 +125,11 @@ export class WompiClientService implements WompiGateway {
       });
     } catch (error) {
       if (error instanceof Error && error.name === 'TimeoutError') {
+        this.logger.error(`Wompi request timed out: ${method} ${path}`);
         throw new GatewayTimeoutException('Wompi request timed out');
       }
 
+      this.logger.error(`Unable to connect to Wompi: ${method} ${path}`);
       throw new BadGatewayException('Unable to connect to Wompi');
     }
 
@@ -130,15 +137,24 @@ export class WompiClientService implements WompiGateway {
     try {
       payload = await response.json();
     } catch {
+      this.logger.error(
+        `Wompi returned an invalid response: ${method} ${path} (HTTP ${response.status})`,
+      );
       throw new BadGatewayException('Wompi returned an invalid response');
     }
 
     if (!response.ok) {
+      this.logger.error(
+        `Wompi request failed: ${method} ${path} (HTTP ${response.status})`,
+      );
       throw new BadGatewayException(
         `Wompi request failed with status ${response.status}`,
       );
     }
 
+    this.logger.log(
+      `Wompi request succeeded: ${method} ${path} (HTTP ${response.status})`,
+    );
     return payload;
   }
 

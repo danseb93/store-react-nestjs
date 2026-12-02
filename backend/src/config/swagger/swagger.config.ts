@@ -33,7 +33,7 @@ export function setupSwagger(app: INestApplication) {
   );
 
   const config = new DocumentBuilder()
-    .setTitle('Arazu')
+    .setTitle('Store')
     .setDescription(
       `
         🛒 Tienda E-commerce Demo | Catálogo de Productos y Simulación de Pago
@@ -111,6 +111,6 @@ de checkout e integración con pasarela de pago en modo sandbox.
         },
       ],
     },
-    customSiteTitle: 'Arazu API Documentation',
+    customSiteTitle: 'Store API Documentation',
   });
 }

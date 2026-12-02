@@ -1,5 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Icon } from '../../../shared/components/Icon'
+import { CartDialog } from '../../checkout/components/CartDialog'
+import { CheckoutDialog } from '../../checkout/components/CheckoutDialog'
+import type { CartItem } from '../../checkout/types/checkout.types'
 import { PRODUCTS_PAGE_SIZE } from '../config/products.config'
 import { ProductDetailsDialog } from '../components/ProductDetailsDialog'
 import { ProductFilters } from '../components/ProductFilters'
@@ -16,6 +19,9 @@ export function ProductCatalogScreen() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest')
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null)
+  const [cartItems, setCartItems] = useState<CartItem[]>([])
+  const [isCartOpen, setIsCartOpen] = useState(false)
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
   const { data, error, isLoading } = useProducts(
     page,
     PRODUCTS_PAGE_SIZE,
@@ -44,6 +50,47 @@ export function ProductCatalogScreen() {
     setSelectedProductId(product.id)
   }
 
+  function addToCart(product: Product) {
+    setCartItems((current) => {
+      const existing = current.find((item) => item.product.id === product.id)
+      if (existing) {
+        return current.map((item) =>
+          item.product.id === product.id
+            ? {
+                ...item,
+                quantity: Math.min(item.quantity + 1, product.quantity),
+              }
+            : item,
+        )
+      }
+
+      return [...current, { product, quantity: 1 }]
+    })
+    setSelectedProductId(null)
+    setIsCartOpen(true)
+  }
+
+  function updateCartQuantity(productId: string, quantity: number) {
+    setCartItems((current) =>
+      current.map((item) =>
+        item.product.id === productId
+          ? {
+              ...item,
+              quantity: Math.min(quantity, item.product.quantity),
+            }
+          : item,
+      ),
+    )
+  }
+
+  function removeFromCart(productId: string) {
+    setCartItems((current) =>
+      current.filter((item) => item.product.id !== productId),
+    )
+  }
+
+  const clearCart = useCallback(() => setCartItems([]), [])
+  const cartItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0)
   const hasFilters = Boolean(filters.name || filters.minPrice !== undefined || filters.maxPrice !== undefined)
 
   return (
@@ -63,14 +110,28 @@ export function ProductCatalogScreen() {
               Explora nuestro catálogo y encuentra ese detalle que estabas buscando.
             </p>
           </div>
-          <div className="hidden items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 lg:flex">
-            <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
-              <Icon className="size-5" name="box" />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-ink">{data?.total ?? '—'} productos</p>
-              <p className="text-xs text-muted">en nuestra tienda</p>
+          <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 lg:flex">
+              <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
+                <Icon className="size-5" name="box" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-ink">{data?.total ?? '—'} productos</p>
+                <p className="text-xs text-muted">en nuestra tienda</p>
+              </div>
             </div>
+            <button
+              aria-label={`Abrir carrito, ${cartItemCount} unidades`}
+              className="inline-flex items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-bold text-ink transition hover:border-brand/30 hover:text-brand"
+              onClick={() => setIsCartOpen(true)}
+              type="button"
+            >
+              <Icon className="size-5" name="bag" />
+              Carrito
+              <span className="grid min-w-6 place-items-center rounded-full bg-brand-soft px-1.5 py-0.5 text-xs text-brand">
+                {cartItemCount}
+              </span>
+            </button>
           </div>
         </div>
 
@@ -132,8 +193,30 @@ export function ProductCatalogScreen() {
 
       {selectedProductId && (
         <ProductDetailsDialog
+          onAddToCart={addToCart}
           onClose={() => setSelectedProductId(null)}
           productId={selectedProductId}
+        />
+      )}
+
+      {isCartOpen && (
+        <CartDialog
+          items={cartItems}
+          onCheckout={() => {
+            setIsCartOpen(false)
+            setIsCheckoutOpen(true)
+          }}
+          onClose={() => setIsCartOpen(false)}
+          onRemove={removeFromCart}
+          onUpdateQuantity={updateCartQuantity}
+        />
+      )}
+
+      {isCheckoutOpen && (
+        <CheckoutDialog
+          items={cartItems}
+          onClose={() => setIsCheckoutOpen(false)}
+          onPaymentApproved={clearCart}
         />
       )}
     </>

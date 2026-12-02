@@ -4,6 +4,7 @@ export interface Product {
   description: string
   quantity: number
   price: number
+  images: string[]
   createdAt: string
   updatedAt: string
 }

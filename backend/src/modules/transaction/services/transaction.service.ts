@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -16,6 +17,8 @@ import type { WompiGateway } from '../domain/wompi.gateway';
 
 @Injectable()
 export class TransactionService {
+  private readonly logger = new Logger(TransactionService.name);
+
   constructor(
     @Inject('TransactionRepository')
     private readonly transactionRepository: TransactionRepository,
@@ -25,11 +28,17 @@ export class TransactionService {
   ) {}
 
   getAcceptanceTerms() {
+    this.logger.log('Getting Wompi acceptance agreements');
     return this.wompiGateway.getAcceptanceTerms();
   }
 
   async create(dto: CreateTransactionDto): Promise<Transaction> {
+    this.logger.log('Creating transaction');
+
     if (!dto.acceptedTerms || !dto.acceptedPersonalData) {
+      this.logger.warn(
+        'Transaction rejected because both Wompi agreements were not accepted',
+      );
       throw new BadRequestException(
         'Both Wompi privacy agreements must be explicitly accepted',
       );
@@ -39,6 +48,7 @@ export class TransactionService {
       dto.idempotencyKey,
     );
     if (previous) {
+      this.logger.log('Returning existing transaction for idempotent request');
       return previous;
     }
 
@@ -51,6 +61,9 @@ export class TransactionService {
     for (const item of dto.items) {
       const product = productsById.get(item.productId);
       if (!product) {
+        this.logger.warn(
+          `Product not found during transaction creation: ${item.productId}`,
+        );
         throw new NotFoundException(`Product ${item.productId} was not found`);
       }
 
@@ -89,6 +102,9 @@ export class TransactionService {
       reference,
       signature,
     });
+    this.logger.log(
+      `Wompi created transaction with status ${wompiTransaction.status}`,
+    );
 
     const record: CreateTransactionRecord = {
       id: wompiTransaction.id,
@@ -104,6 +120,9 @@ export class TransactionService {
     };
 
     const savedTransaction = await this.transactionRepository.create(record);
+    this.logger.log(
+      `Transaction saved with status ${savedTransaction.status}`,
+    );
     return {
       id: savedTransaction.id,
       amountInCents: savedTransaction.amountInCents,
@@ -117,8 +136,10 @@ export class TransactionService {
   }
 
   async findById(id: string): Promise<Transaction> {
+    this.logger.log(`Getting transaction with id: ${id}`);
     const storedTransaction = await this.transactionRepository.findById(id);
     if (!storedTransaction) {
+      this.logger.warn(`Transaction not found with id: ${id}`);
       throw new NotFoundException(`Transaction ${id} was not found`);
     }
 
@@ -136,6 +157,9 @@ export class TransactionService {
       };
     }
 
+    this.logger.log(
+      `Updating transaction ${id} status from ${storedTransaction.status} to ${currentTransaction.status}`,
+    );
     return this.transactionRepository.updateStatus(
       id,
       currentTransaction.status,

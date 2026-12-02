@@ -3,10 +3,11 @@ import { Product } from './product.entity';
 export type CreateProductData = Pick<
   Product,
   'id' | 'name' | 'description' | 'quantity' | 'price'
->;
+> &
+  Partial<Pick<Product, 'images'>>;
 
 export type UpdateProductData = Partial<
-  Pick<Product, 'name' | 'description' | 'quantity' | 'price'>
+  Pick<Product, 'name' | 'description' | 'quantity' | 'price' | 'images'>
 >;
 
 export interface ProductPagination {
