@@ -13,6 +13,7 @@ model Product {
   description String         @db.VarChar(500)
   quantity    Int
   price       Float
+  images      String[]       @default([])
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 }

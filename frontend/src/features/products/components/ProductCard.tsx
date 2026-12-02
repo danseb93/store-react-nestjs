@@ -26,11 +26,22 @@ export function ProductCard({ product, index, onSelect }: ProductCardProps) {
       type="button"
     >
       <div className={`relative mx-3 mt-3 flex h-48 items-center justify-center overflow-hidden rounded-[22px] ${artworkStyle}`}>
-        <span className="absolute -right-7 -top-10 size-40 rounded-full bg-surface/40 transition duration-500 group-hover:scale-125" />
-        <span className="absolute -bottom-16 -left-7 size-44 rounded-full border-[24px] border-surface/30" />
-        <span className="relative grid size-24 place-items-center rounded-[28px] bg-surface/75 shadow-lg transition duration-300 group-hover:rotate-[-5deg] group-hover:scale-105">
-          <Icon className="size-10" name="box" />
-        </span>
+        {product.images[0] ? (
+          <img
+            alt={product.name}
+            className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
+            loading="lazy"
+            src={product.images[0]}
+          />
+        ) : (
+          <>
+            <span className="absolute -right-7 -top-10 size-40 rounded-full bg-surface/40 transition duration-500 group-hover:scale-125" />
+            <span className="absolute -bottom-16 -left-7 size-44 rounded-full border-[24px] border-surface/30" />
+            <span className="relative grid size-24 place-items-center rounded-[28px] bg-surface/75 shadow-lg transition duration-300 group-hover:rotate-[-5deg] group-hover:scale-105">
+              <Icon className="size-10" name="box" />
+            </span>
+          </>
+        )}
         <span
           className={`absolute left-4 top-4 rounded-full px-3 py-1 text-[11px] font-bold ${
             isAvailable

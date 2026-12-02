@@ -4,6 +4,7 @@ export class Product {
   description!: string;
   quantity!: number;
   price!: number;
+  images!: string[];
   createdAt!: Date;
   updatedAt!: Date;
 }

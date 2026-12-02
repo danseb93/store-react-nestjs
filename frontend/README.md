@@ -56,6 +56,10 @@ Los contratos del frontend son tipos propios y reflejan los DTO de la API; no
 se importan clases del backend. Los colores de Tailwind se definen como tokens
 en `App.css`.
 
+Los productos incluyen un arreglo `images` con hasta dos URLs públicas. El
+catálogo muestra la primera imagen en la tarjeta y ambas en el detalle; si el
+arreglo está vacío, conserva la ilustración de reemplazo.
+
 ## Pago con tarjeta
 
 El catálogo permite agregar productos al carrito y pagar con tarjeta usando Wompi:

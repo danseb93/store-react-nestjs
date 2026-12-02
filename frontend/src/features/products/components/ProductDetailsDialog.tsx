@@ -81,13 +81,30 @@ function ProductDetails({
 
   return (
     <>
-      <div className="relative flex h-56 items-center justify-center overflow-hidden bg-brand-soft sm:h-64">
-        <span className="absolute -right-10 -top-20 size-72 rounded-full bg-surface/50" />
-        <span className="absolute -bottom-24 -left-8 size-64 rounded-full border-[36px] border-surface/30" />
-        <span className="relative grid size-28 place-items-center rounded-[32px] bg-surface/80 text-brand shadow-xl shadow-brand/10">
-          <Icon className="size-12" name="box" />
-        </span>
-      </div>
+      {product.images.length > 0 ? (
+        <div
+          className={`grid h-56 gap-2 bg-surface-muted p-3 sm:h-64 ${
+            product.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
+          }`}
+        >
+          {product.images.slice(0, 2).map((image, index) => (
+            <img
+              alt={`${product.name} - imagen ${index + 1}`}
+              className="size-full rounded-2xl object-cover"
+              key={image}
+              src={image}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="relative flex h-56 items-center justify-center overflow-hidden bg-brand-soft sm:h-64">
+          <span className="absolute -right-10 -top-20 size-72 rounded-full bg-surface/50" />
+          <span className="absolute -bottom-24 -left-8 size-64 rounded-full border-[36px] border-surface/30" />
+          <span className="relative grid size-28 place-items-center rounded-[32px] bg-surface/80 text-brand shadow-xl shadow-brand/10">
+            <Icon className="size-12" name="box" />
+          </span>
+        </div>
+      )}
       <div className="p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

@@ -21,6 +21,7 @@ export class ProductCreatorService {
       description: dto.description,
       quantity: dto.quantity,
       price: dto.price,
+      images: dto.images ?? [],
     });
   }
 }
