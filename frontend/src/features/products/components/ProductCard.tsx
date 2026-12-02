@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
 import { Icon } from '../../../shared/components/Icon'
-import type { Product } from '../types/product.types'
+import type { ProductCardProps } from '../interfaces/product-ui.interface'
 import { formatPrice } from '../utils/formatPrice'
+import { useProductCard } from '../hooks/useProductCard'
 
 const artworkStyles = [
   'bg-brand-soft text-brand',
@@ -9,13 +9,6 @@ const artworkStyles = [
   'bg-success-soft text-success',
   'bg-surface-muted text-muted',
 ]
-
-interface ProductCardProps {
-  product: Product
-  index: number
-  onSelect: (product: Product) => void
-  onAddToCart: (product: Product) => void
-}
 
 export function ProductCard({
   product,
@@ -25,28 +18,14 @@ export function ProductCard({
 }: ProductCardProps) {
   const artworkStyle = artworkStyles[index % artworkStyles.length]
   const isAvailable = product.quantity > 0
-  const [isHovered, setIsHovered] = useState(false)
-  const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const images = product.images.slice(0, 2)
-
-  useEffect(() => {
-    if (!isHovered || images.length < 2) return
-
-    const intervalId = window.setInterval(() => {
-      setCurrentImageIndex((current) => (current + 1) % images.length)
-    }, 3000)
-
-    return () => window.clearInterval(intervalId)
-  }, [images.length, isHovered])
+  const { currentImageIndex, setIsHovered, handleMouseLeave } = useProductCard(images.length)
 
   return (
     <article
       className="group overflow-hidden rounded-3xl border border-line bg-surface shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand/25 hover:shadow-xl"
       onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => {
-        setIsHovered(false)
-        setCurrentImageIndex(0)
-      }}
+      onMouseLeave={handleMouseLeave}
     >
       <button
         aria-label={`Ver detalles de ${product.name}`}

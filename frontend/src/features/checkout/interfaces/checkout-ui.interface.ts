@@ -15,6 +15,14 @@ export interface CheckoutDialogProps {
   onPaymentApproved: () => void
 }
 
+export interface CartDialogProps {
+  items: CartItem[]
+  onClose: () => void
+  onUpdateQuantity: (productId: string, quantity: number) => void
+  onRemove: (productId: string) => void
+  onCheckout: () => void
+}
+
 export interface DeliveryForm extends DeliveryInfo {
   customerEmail: string
 }
