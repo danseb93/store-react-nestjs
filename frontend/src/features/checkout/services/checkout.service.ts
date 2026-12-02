@@ -2,11 +2,13 @@ import { EncryptJWT, importSPKI } from 'jose'
 import { apiGet, apiPost } from '../../../shared/api/api-client'
 import type {
   AcceptanceResponse,
+  CheckoutQuoteResponse,
   CreateTransactionResponse,
   GetTransactionResponse,
 } from '../interfaces/checkout-api.interface'
 import type {
   CardDetails,
+  CheckoutQuote,
   CreateTransactionPayload,
   Transaction,
   WompiAcceptance,
@@ -148,6 +150,20 @@ export async function createCardTransaction(
 
   if (!response.success || !response.data) {
     throw new Error('La API no devolvió la transacción creada.')
+  }
+
+  return response.data
+}
+
+export async function getCheckoutQuote(
+  items: Array<{ productId: string; quantity: number }>,
+): Promise<CheckoutQuote> {
+  const response = await apiPost<CheckoutQuoteResponse>('/transactions/quote', {
+    items,
+  })
+
+  if (!response.success || !response.data) {
+    throw new Error('La API no devolvió el resumen de la compra.')
   }
 
   return response.data

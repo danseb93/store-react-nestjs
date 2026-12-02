@@ -1,12 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   createCardTransaction,
+  getCheckoutQuote,
+  getTransaction,
   tokenizeCard,
 } from '../services/checkout.service'
 import { getCardBrand, isValidCardNumber, isValidExpiry } from '../utils/cardValidation'
 import type {
   CardDetails,
   CartItem,
+  CheckoutQuote,
   Transaction,
 } from '../types/checkout.types'
 import type {
@@ -44,6 +47,7 @@ export const FINAL_STATUSES = new Set<Transaction['status']>([
   'DECLINED',
   'VOIDED',
   'ERROR',
+  'EXPIRED',
 ])
 
 export function useCheckout(
@@ -58,6 +62,8 @@ export function useCheckout(
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [acceptedPersonalData, setAcceptedPersonalData] = useState(false)
   const [transaction, setTransaction] = useState<Transaction | null>(null)
+  const [quote, setQuote] = useState<CheckoutQuote | null>(null)
+  const [isLoadingQuote, setIsLoadingQuote] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [idempotencyKey] = useState(() => window.crypto.randomUUID())
@@ -90,7 +96,7 @@ export function useCheckout(
     setStep('payment')
   }
 
-  function handlePaymentSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handlePaymentSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError(null)
     if (!acceptance) return setFormError('No están disponibles los datos de aceptación de Wompi.')
@@ -98,12 +104,30 @@ export function useCheckout(
     if (!isValidCardNumber(form.cardNumber)) return setFormError('Ingresa un número de tarjeta válido.')
     if (!isValidExpiry(form.expirationMonth, form.expirationYear)) return setFormError('La fecha de vencimiento no es válida o ya expiró.')
     if (!/^\d{3,4}$/.test(form.cvc)) return setFormError('Ingresa un código de seguridad válido.')
-    setStep('summary')
+    setIsLoadingQuote(true)
+    try {
+      const currentQuote = await getCheckoutQuote(
+        items.map(({ product, quantity }) => ({
+          productId: product.id,
+          quantity,
+        })),
+      )
+      setQuote(currentQuote)
+      setStep('summary')
+    } catch (error: unknown) {
+      setFormError(getCheckoutErrorMessage(error))
+    } finally {
+      setIsLoadingQuote(false)
+    }
   }
 
   async function handleConfirmPayment() {
     if (!acceptance || !acceptedTerms || !acceptedPersonalData) {
       setFormError('Debes aceptar ambos documentos para continuar.')
+      return
+    }
+    if (!quote) {
+      setFormError('No está disponible la cotización actual de la compra.')
       return
     }
     setFormError(null)
@@ -115,11 +139,14 @@ export function useCheckout(
       exp_year: form.expirationYear,
       card_holder: form.cardHolder.trim(),
     }
+    let transactionRequestStarted = false
     try {
       const cardToken = await tokenizeCard(card)
       setForm(EMPTY_PAYMENT)
+      transactionRequestStarted = true
       const created = await createCardTransaction({
         idempotencyKey,
+        expectedAmountInCents: quote.amountInCents,
         items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
         shippingAddress: {
           country: delivery.country,
@@ -143,15 +170,29 @@ export function useCheckout(
       setStep('status')
       if (created.status === 'APPROVED') onPaymentApproved()
     } catch (error: unknown) {
-      setFormError(getCheckoutErrorMessage(error))
-      setStep('payment')
+      if (transactionRequestStarted) {
+        try {
+          const recovered = await getTransaction(
+            idempotencyKey,
+            new AbortController().signal,
+          )
+          setTransaction(recovered)
+          setStep('status')
+        } catch {
+          setFormError(getCheckoutErrorMessage(error))
+          setStep('payment')
+        }
+      } else {
+        setFormError(getCheckoutErrorMessage(error))
+        setStep('payment')
+      }
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  const total = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
-  const isPending = transaction?.status === 'PENDING'
+  const isPending =
+    transaction?.status === 'PENDING' || transaction?.status === 'PROCESSING'
   const isFinal = transaction ? FINAL_STATUSES.has(transaction.status) : false
 
   return {
@@ -163,7 +204,7 @@ export function useCheckout(
     formError, setFormError,
     pollError: polling.error,
     retryPolling: polling.retry,
-    total, isPending, isFinal, cardBrand: getCardBrand(form.cardNumber),
+    quote, isLoadingQuote, isPending, isFinal, cardBrand: getCardBrand(form.cardNumber),
     updateDelivery, updatePayment, handleDeliverySubmit, handlePaymentSubmit,
     handleConfirmPayment, reloadAcceptance: acceptanceState.reload,
   }

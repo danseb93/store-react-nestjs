@@ -38,8 +38,9 @@ export interface CreateWompiTransaction {
 
 export interface WompiGateway {
   getAcceptanceTerms(): Promise<AcceptanceTerms>;
-  createTransaction(
-    data: CreateWompiTransaction,
-  ): Promise<WompiTransaction>;
+  createTransaction(data: CreateWompiTransaction): Promise<WompiTransaction>;
   getTransaction(id: string): Promise<WompiTransaction>;
+  getTransactionByReference(
+    reference: string,
+  ): Promise<WompiTransaction | null>;
 }

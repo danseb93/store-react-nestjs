@@ -1,6 +1,11 @@
 import type { ApiResponse } from '../../../shared/api/api-response'
-import type { Transaction, WompiAcceptance } from '../types/checkout.types'
+import type {
+  CheckoutQuote,
+  Transaction,
+  WompiAcceptance,
+} from '../types/checkout.types'
 
 export type AcceptanceResponse = ApiResponse<WompiAcceptance>
 export type CreateTransactionResponse = ApiResponse<Transaction>
 export type GetTransactionResponse = ApiResponse<Transaction>
+export type CheckoutQuoteResponse = ApiResponse<CheckoutQuote>

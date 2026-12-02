@@ -13,7 +13,7 @@ function formatCardNumber(value: string) {
 }
 
 export function PaymentStep(props: PaymentStepProps) {
-  const { acceptance, acceptanceError, isLoadingAcceptance, cardBrand, form, formError, acceptedTerms, acceptedPersonalData } = props
+  const { acceptance, acceptanceError, isLoadingAcceptance, isLoadingQuote, cardBrand, form, formError, acceptedTerms, acceptedPersonalData } = props
   if (acceptanceError) {
     return (
       <div className="p-5 sm:p-8">
@@ -48,7 +48,7 @@ export function PaymentStep(props: PaymentStepProps) {
         {formError && <p className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{formError}</p>}
         <div className="flex flex-col-reverse gap-3 sm:flex-row">
           <button className="rounded-xl border border-line px-5 py-3.5 text-sm font-bold text-ink transition hover:bg-surface-muted" onClick={props.onBack} type="button">Volver a entrega</button>
-          <button className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white transition hover:bg-brand-strong" type="submit">Continuar al resumen<Icon className="size-4" name="chevron-right" /></button>
+          <button className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-60" disabled={isLoadingQuote} type="submit">{isLoadingQuote ? 'Calculando total…' : 'Continuar al resumen'}{!isLoadingQuote && <Icon className="size-4" name="chevron-right" />}</button>
         </div>
       </form>
     </div>

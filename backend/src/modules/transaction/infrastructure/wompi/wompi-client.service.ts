@@ -20,9 +20,13 @@ function parseStatus(status: string): TransactionStatus {
     case 'DECLINED':
     case 'VOIDED':
     case 'ERROR':
+    case 'PROCESSING':
+    case 'EXPIRED':
       return status;
     default:
-      throw new BadGatewayException('Wompi returned an unknown transaction status');
+      throw new BadGatewayException(
+        'Wompi returned an unknown transaction status',
+      );
   }
 }
 
@@ -122,10 +126,39 @@ export class WompiClientService implements WompiGateway {
     return this.readTransaction(payload);
   }
 
-  private async request(
-    path: string,
-    init: RequestInit,
-  ): Promise<unknown> {
+  async getTransactionByReference(
+    reference: string,
+  ): Promise<WompiTransaction | null> {
+    const privateKey =
+      this.configService.getOrThrow<string>('WOMPI_PRIVATE_KEY');
+    const payload = await this.request(
+      `/transactions?reference=${encodeURIComponent(reference)}`,
+      { headers: { Authorization: `Bearer ${privateKey}` } },
+    );
+    const data = this.readRecord(payload, 'transaction search response').data;
+    if (!Array.isArray(data)) {
+      throw new BadGatewayException(
+        'Wompi returned invalid transaction search results',
+      );
+    }
+
+    const matches = data.filter(
+      (transaction): transaction is Record<string, unknown> =>
+        typeof transaction === 'object' &&
+        transaction !== null &&
+        !Array.isArray(transaction) &&
+        transaction.reference === reference,
+    );
+    if (matches.length > 1) {
+      throw new BadGatewayException(
+        'Wompi returned multiple transactions for the same reference',
+      );
+    }
+
+    return matches[0] ? this.readTransaction({ data: matches[0] }) : null;
+  }
+
+  private async request(path: string, init: RequestInit): Promise<unknown> {
     const method = init.method ?? 'GET';
     this.logger.log(`Requesting Wompi ${method} ${path}`);
 
@@ -205,10 +238,7 @@ export class WompiClientService implements WompiGateway {
     };
   }
 
-  private readRecord(
-    value: unknown,
-    field: string,
-  ): Record<string, unknown> {
+  private readRecord(value: unknown, field: string): Record<string, unknown> {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       throw new BadGatewayException(`Wompi returned invalid ${field}`);
     }

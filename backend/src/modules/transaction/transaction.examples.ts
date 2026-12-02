@@ -8,7 +8,7 @@ export const TRANSACTION_EXAMPLES = {
   productId: 'clx9k2p4m000108l3a1b2c3d4',
   cardToken: 'tok_test_example',
   email: 'customer@example.com',
-  transactionId: '1292-1602113476-10985',
+  transactionId: '2a0ed191-69da-4492-a3c1-c5c427918e60',
   reference: 'store-2a0ed191-69da-4492-a3c1-c5c427918e60',
-  amountInCents: 8999,
+  amountInCents: 2010710,
 } as const;

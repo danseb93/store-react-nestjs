@@ -10,10 +10,17 @@ export function useCheckoutPolling(
 ) {
   const [error, setError] = useState<string | null>(null)
   const [cycle, setCycle] = useState(0)
+  const transactionId = transaction?.id
+  const transactionStatus = transaction?.status
 
   useEffect(() => {
-    if (!transaction || transaction.status !== 'PENDING') return
-    const transactionId = transaction.id
+    if (
+      !transactionId ||
+      (transactionStatus !== 'PENDING' && transactionStatus !== 'PROCESSING')
+    ) {
+      return
+    }
+    const currentTransactionId = transactionId
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout>
     let attempts = 0
@@ -25,12 +32,17 @@ export function useCheckoutPolling(
       }
       attempts += 1
       try {
-        const current = await getTransaction(transactionId, controller.signal)
+        const current = await getTransaction(
+          currentTransactionId,
+          controller.signal,
+        )
         if (controller.signal.aborted) return
         setTransaction(current)
         setError(null)
         if (current.status === 'APPROVED') onPaymentApproved()
-        if (current.status === 'PENDING') timer = setTimeout(() => void poll(), 3000)
+        if (current.status === 'PENDING' || current.status === 'PROCESSING') {
+          timer = setTimeout(() => void poll(), 3000)
+        }
       } catch (caught: unknown) {
         if (!controller.signal.aborted) setError(getCheckoutErrorMessage(caught))
       }
@@ -41,7 +53,7 @@ export function useCheckoutPolling(
       controller.abort()
       clearTimeout(timer)
     }
-  }, [transaction, setTransaction, onPaymentApproved, cycle])
+  }, [transactionId, transactionStatus, setTransaction, onPaymentApproved, cycle])
 
   return { error, setError, retry: () => setCycle((current) => current + 1) }
 }
