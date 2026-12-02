@@ -5,6 +5,17 @@ export interface CheckoutProduct {
   price: number;
 }
 
+export interface ShippingAddressRecord {
+  addressLine1: string;
+  addressLine2?: string;
+  country: 'CO';
+  region: string;
+  city: string;
+  name: string;
+  phoneNumber: string;
+  postalCode: string;
+}
+
 export interface CreateTransactionRecord {
   id: string;
   idempotencyKey: string;
@@ -16,6 +27,7 @@ export interface CreateTransactionRecord {
   createdAt: Date;
   redirectUrl: string | null;
   installments: number;
+  shippingAddress: ShippingAddressRecord;
 }
 
 export interface TransactionRepository {

@@ -105,9 +105,11 @@ Configura las credenciales de Wompi en `backend/.env` con llaves del entorno de 
 1. El UI solicita `GET /api/v1/transactions/acceptance`. La respuesta contiene los dos contratos de Wompi (enlaces y tokens) y la llave pública del comercio.
 2. El UI muestra ambos enlaces y requiere aceptación explícita e independiente de los dos documentos.
 3. El UI tokeniza la tarjeta directamente con Wompi usando la llave pública y el flujo JWE de Wompi (`GET /tokens/keys/tokenization` y `POST /tokens/cards`). PAN y CVC no deben enviarse a esta API, guardarse, registrarse en logs ni incluirse en analítica. El UI conserva únicamente el token de tarjeta para la solicitud de pago.
-4. El UI envía `POST /api/v1/transactions` con el token, cuotas, email, IDs/cantidades del carrito, los dos tokens de aceptación y las confirmaciones de aceptación. No envía un monto: el backend interpreta `Product.price` en pesos COP, calcula el total desde Prisma, lo convierte a centavos y genera la firma de integridad.
+4. El UI envía `POST /api/v1/transactions` con el token, cuotas, email, IDs/cantidades del carrito, dirección de envío, los dos tokens de aceptación y las confirmaciones de aceptación. No envía un monto: el backend interpreta `Product.price` en pesos COP, calcula el total desde Prisma, lo convierte a centavos y genera la firma de integridad.
 5. El backend crea la transacción usando la llave privada de Wompi. La respuesta es `202 Accepted`; el estado inicial esperado es `PENDING`.
 6. Mientras esté pendiente, el UI consulta `GET /api/v1/transactions/:id`. La consulta a Wompi usa la llave privada desde el backend; no se debe consultar Wompi directamente desde el navegador. El estado final puede ser `APPROVED`, `DECLINED`, `VOIDED` o `ERROR`.
+
+El contrato de `/api/v1/transactions` es propio de la tienda y no es una copia del contrato de Wompi: `items` permite al servidor calcular el importe con precios confiables de Prisma; `cardToken` e `installments` se convierten en `payment_method`; y la dirección camelCase se transforma a `shipping_address` con los nombres snake_case de Wompi. El país se fija en `CO` y las indicaciones opcionales se envían como `address_line_2`. Los tokens `acceptanceToken` y `acceptPersonalAuth` se envían a Wompi como `acceptance_token` y `accept_personal_auth`; `acceptedTerms` y `acceptedPersonalData` solo prueban que el usuario marcó ambas casillas y no se reenvían. La API propia responde un DTO normalizado dentro de `{ success, data }`, no la respuesta cruda de Wompi.
 
 Ejemplo del cuerpo de `POST /api/v1/transactions`:
 
@@ -117,6 +119,15 @@ Ejemplo del cuerpo de `POST /api/v1/transactions`:
   "items": [
     { "productId": "clx9k2p4m000108l3a1b2c3d4", "quantity": 1 }
   ],
+  "shippingAddress": {
+    "country": "CO",
+    "recipientName": "Pepe Perez",
+    "phone": "573109999999",
+    "addressLine": "Calle 34 # 56 - 78",
+    "city": "Bogotá",
+    "department": "Cundinamarca",
+    "postalCode": "111111"
+  },
   "customerEmail": "customer@example.com",
   "cardToken": "tok_test_example",
   "installments": 1,
@@ -127,7 +138,7 @@ Ejemplo del cuerpo de `POST /api/v1/transactions`:
 }
 ```
 
-`idempotencyKey` debe ser un UUID nuevo por intento de compra y reutilizarse cuando el UI reintente la misma solicitud. La referencia de Wompi se deriva de esa llave. El esquema persiste solo la referencia, el estado, el correo, el monto y el tipo/cuotas de pago; no persiste el token de tarjeta ni datos PAN/CVC.
+`idempotencyKey` debe ser un UUID nuevo por intento de compra y reutilizarse cuando el UI reintente la misma solicitud. La referencia de Wompi se deriva de esa llave. El esquema persiste también la dirección de envío y no persiste el token de tarjeta ni datos PAN/CVC. Esta integración crea transacciones únicamente con `CARD`; los campos del método de pago y su token no se guardan, solo el tipo y las cuotas.
 
 ### Alcance PCI DSS
 

@@ -63,7 +63,18 @@ export class PrismaTransactionRepository implements TransactionRepository {
         currency: data.currency,
         paymentMethodType: 'CARD',
         paymentMethod: { type: 'CARD', installments: data.installments },
-        shippingAddress: {},
+        shippingAddress: {
+          address_line_1: data.shippingAddress.addressLine1,
+          ...(data.shippingAddress.addressLine2
+            ? { address_line_2: data.shippingAddress.addressLine2 }
+            : {}),
+          country: data.shippingAddress.country,
+          region: data.shippingAddress.region,
+          city: data.shippingAddress.city,
+          name: data.shippingAddress.name,
+          phone_number: data.shippingAddress.phoneNumber,
+          postal_code: data.shippingAddress.postalCode,
+        },
         createdAt: data.createdAt,
         redirectUrl: data.redirectUrl,
       },

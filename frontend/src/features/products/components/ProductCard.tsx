@@ -1,6 +1,7 @@
 import { Icon } from '../../../shared/components/Icon'
-import type { Product } from '../types/product.types'
+import type { ProductCardProps } from '../interfaces/product-ui.interface'
 import { formatPrice } from '../utils/formatPrice'
+import { useProductCard } from '../hooks/useProductCard'
 
 const artworkStyles = [
   'bg-brand-soft text-brand',
@@ -9,64 +10,71 @@ const artworkStyles = [
   'bg-surface-muted text-muted',
 ]
 
-interface ProductCardProps {
-  product: Product
-  index: number
-  onSelect: (product: Product) => void
-}
-
-export function ProductCard({ product, index, onSelect }: ProductCardProps) {
+export function ProductCard({
+  product,
+  index,
+  onSelect,
+  onAddToCart,
+}: ProductCardProps) {
   const artworkStyle = artworkStyles[index % artworkStyles.length]
   const isAvailable = product.quantity > 0
+  const images = product.images.slice(0, 2)
+  const { currentImageIndex, setIsHovered, handleMouseLeave } = useProductCard(images.length)
 
   return (
-    <button
-      className="group overflow-hidden rounded-3xl border border-line bg-surface text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand/25 hover:shadow-xl focus-visible:outline-brand"
-      onClick={() => onSelect(product)}
-      type="button"
+    <article
+      className="group overflow-hidden rounded-3xl border border-line bg-surface shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand/25 hover:shadow-xl"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={handleMouseLeave}
     >
-      <div className={`relative mx-3 mt-3 flex h-48 items-center justify-center overflow-hidden rounded-[22px] ${artworkStyle}`}>
-        {product.images[0] ? (
-          <img
-            alt={product.name}
-            className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
-            loading="lazy"
-            src={product.images[0]}
-          />
-        ) : (
-          <>
-            <span className="absolute -right-7 -top-10 size-40 rounded-full bg-surface/40 transition duration-500 group-hover:scale-125" />
-            <span className="absolute -bottom-16 -left-7 size-44 rounded-full border-[24px] border-surface/30" />
-            <span className="relative grid size-24 place-items-center rounded-[28px] bg-surface/75 shadow-lg transition duration-300 group-hover:rotate-[-5deg] group-hover:scale-105">
-              <Icon className="size-10" name="box" />
-            </span>
-          </>
-        )}
-        <span
-          className={`absolute left-4 top-4 rounded-full px-3 py-1 text-[11px] font-bold ${
-            isAvailable
-              ? 'bg-surface/85 text-success'
-              : 'bg-surface/85 text-muted'
-          }`}
-        >
-          {isAvailable ? 'Disponible' : 'Agotado'}
-        </span>
-        <span className="absolute bottom-4 right-4 grid size-9 place-items-center rounded-full bg-surface/80 text-muted transition group-hover:bg-brand group-hover:text-surface">
-          <Icon className="size-4" name="chevron-right" />
-        </span>
-      </div>
+      <button
+        aria-label={`Ver detalles de ${product.name}`}
+        className="block w-full text-left focus-visible:outline-brand"
+        onClick={() => onSelect(product)}
+        type="button"
+      >
+        <div className={`relative mx-3 mt-3 flex h-48 items-center justify-center overflow-hidden rounded-[22px] ${artworkStyle}`}>
+          {images.length > 0 ? (
+            images.map((image, imageIndex) => (
+              <img
+                alt={imageIndex === currentImageIndex ? product.name : ''}
+                aria-hidden={imageIndex !== currentImageIndex}
+                className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ease-in-out motion-reduce:transition-none group-hover:scale-105 ${
+                  imageIndex === currentImageIndex ? 'opacity-100' : 'opacity-0'
+                }`}
+                key={`${image}-${imageIndex}`}
+                loading={imageIndex === 0 ? 'lazy' : 'eager'}
+                src={image}
+              />
+            ))
+          ) : (
+            <>
+              <span className="absolute -right-7 -top-10 size-40 rounded-full bg-surface/40 transition duration-500 group-hover:scale-125" />
+              <span className="absolute -bottom-16 -left-7 size-44 rounded-full border-[24px] border-surface/30" />
+              <span className="relative grid size-24 place-items-center rounded-[28px] bg-surface/75 shadow-lg transition duration-300 group-hover:rotate-[-5deg] group-hover:scale-105">
+                <Icon className="size-10" name="box" />
+              </span>
+            </>
+          )}
+          <span
+            className={`absolute left-4 top-4 rounded-full px-3 py-1 text-[11px] font-bold ${
+              isAvailable
+                ? 'bg-surface/85 text-success'
+                : 'bg-surface/85 text-muted'
+            }`}
+          >
+            {isAvailable ? 'Disponible' : 'Agotado'}
+          </span>
+        </div>
 
-      <div className="p-5">
-        <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="px-5 pb-4 pt-5">
           <h3 className="line-clamp-1 text-[17px] font-bold tracking-tight text-ink transition group-hover:text-brand">
             {product.name}
           </h3>
-          <span className="mt-1 size-2 shrink-0 rounded-full bg-brand/35" />
         </div>
-        <p className="mb-5 line-clamp-2 min-h-10 text-sm leading-5 text-muted">
-          {product.description}
-        </p>
-        <div className="flex items-end justify-between border-t border-line pt-4">
+      </button>
+      <div className="px-5 pb-5">
+        <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
           <div>
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-subtle">
               Precio
@@ -75,11 +83,20 @@ export function ProductCard({ product, index, onSelect }: ProductCardProps) {
               {formatPrice(product.price)}
             </p>
           </div>
-          <p className="text-xs font-medium text-muted">
+          <button
+            aria-label={`Agregar ${product.name} al carrito`}
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-brand/20 bg-brand-soft text-brand transition hover:border-brand/40 hover:bg-brand hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!isAvailable}
+            onClick={() => onAddToCart(product)}
+            type="button"
+          >
+            <Icon className="size-5" name="bag-plus" />
+          </button>
+          <p className="text-right text-xs font-medium text-muted">
             {isAvailable ? `${product.quantity} en stock` : 'Sin stock'}
           </p>
         </div>
       </div>
-    </button>
+    </article>
   )
 }

@@ -88,6 +88,18 @@ export class TransactionService {
     const signature = createHash('sha256')
       .update(`${reference}${amountInCents}${currency}${integritySecret}`)
       .digest('hex');
+    const shippingAddress = {
+      addressLine1: dto.shippingAddress.addressLine.trim(),
+      ...(dto.shippingAddress.deliveryInstructions?.trim()
+        ? { addressLine2: dto.shippingAddress.deliveryInstructions.trim() }
+        : {}),
+      country: dto.shippingAddress.country,
+      region: dto.shippingAddress.department.trim(),
+      city: dto.shippingAddress.city.trim(),
+      name: dto.shippingAddress.recipientName.trim(),
+      phoneNumber: dto.shippingAddress.phone.replace(/\D/g, ''),
+      postalCode: dto.shippingAddress.postalCode.trim(),
+    } satisfies CreateTransactionRecord['shippingAddress'];
     const wompiTransaction = await this.wompiGateway.createTransaction({
       acceptanceToken: dto.acceptanceToken,
       acceptPersonalAuth: dto.acceptPersonalAuth,
@@ -99,6 +111,7 @@ export class TransactionService {
         token: dto.cardToken,
         installments: dto.installments,
       },
+      shippingAddress,
       reference,
       signature,
     });
@@ -117,6 +130,7 @@ export class TransactionService {
       createdAt: wompiTransaction.createdAt,
       redirectUrl: wompiTransaction.redirectUrl,
       installments: dto.installments,
+      shippingAddress,
     };
 
     const savedTransaction = await this.transactionRepository.create(record);

@@ -1,4 +1,5 @@
 import { TransactionStatus } from './transaction.entity';
+import type { ShippingAddressRecord } from './transaction.repository';
 
 export interface AcceptanceTerms {
   acceptanceToken: string;
@@ -30,6 +31,7 @@ export interface CreateWompiTransaction {
     token: string;
     installments: number;
   };
+  shippingAddress: ShippingAddressRecord;
   reference: string;
   signature: string;
 }

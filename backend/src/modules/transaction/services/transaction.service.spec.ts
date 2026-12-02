@@ -10,6 +10,16 @@ describe('TransactionService', () => {
   const dto: CreateTransactionDto = {
     idempotencyKey: '2a0ed191-69da-4492-a3c1-c5c427918e60',
     items: [{ productId: 'product-1', quantity: 2 }],
+    shippingAddress: {
+      country: 'CO',
+      recipientName: 'Alex Customer',
+      phone: '+57 300 123 4567',
+      addressLine: 'Calle 10 # 20-30',
+      city: 'Bogotá',
+      department: 'Cundinamarca',
+      postalCode: '111111',
+      deliveryInstructions: 'Apartamento 502',
+    },
     customerEmail: 'customer@example.com',
     cardToken: 'tok_test_example',
     installments: 1,
@@ -71,10 +81,32 @@ describe('TransactionService', () => {
           token: 'tok_test_example',
           installments: 1,
         },
+        shippingAddress: {
+          addressLine1: 'Calle 10 # 20-30',
+          addressLine2: 'Apartamento 502',
+          country: 'CO',
+          region: 'Cundinamarca',
+          city: 'Bogotá',
+          name: 'Alex Customer',
+          phoneNumber: '573001234567',
+          postalCode: '111111',
+        },
       }),
     );
     expect(JSON.stringify(repository.create.mock.calls[0]?.[0])).not.toContain(
       'tok_test_example',
+    );
+    expect(repository.create.mock.calls[0]?.[0].shippingAddress).toEqual(
+      expect.objectContaining({
+        addressLine1: 'Calle 10 # 20-30',
+        addressLine2: 'Apartamento 502',
+        country: 'CO',
+        region: 'Cundinamarca',
+        city: 'Bogotá',
+        name: 'Alex Customer',
+        phoneNumber: '573001234567',
+        postalCode: '111111',
+      }),
     );
     expect(transaction.status).toBe('PENDING');
   });

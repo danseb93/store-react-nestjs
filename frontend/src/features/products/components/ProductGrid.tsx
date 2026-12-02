@@ -5,6 +5,7 @@ import { ProductCard } from './ProductCard'
 interface ProductGridProps {
   products: Product[]
   onSelect: (product: Product) => void
+  onAddToCart: (product: Product) => void
 }
 
 interface ProductGridStateProps {
@@ -19,6 +20,7 @@ interface ProductGridStateProps {
 export function ProductGrid({
   products,
   onSelect,
+  onAddToCart,
 }: ProductGridProps) {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -26,6 +28,7 @@ export function ProductGrid({
         <ProductCard
           index={index}
           key={product.id}
+          onAddToCart={onAddToCart}
           onSelect={onSelect}
           product={product}
         />

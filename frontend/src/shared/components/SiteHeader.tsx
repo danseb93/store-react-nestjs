@@ -12,9 +12,9 @@ export function SiteHeader() {
             nube<span className="text-brand">.</span>
           </span>
         </a>
-        <div className="hidden items-center gap-2 text-sm text-muted sm:flex">
-          <span className="size-2 rounded-full bg-success" />
-          Una tienda hecha para ti
+        <div className="hidden items-center gap-2 rounded-full bg-brand-soft px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-brand sm:flex">
+          <Icon className="size-3.5" name="sparkle" />
+          Un mundo por descubrir
         </div>
         <a
           className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink transition hover:border-brand/30 hover:text-brand"
