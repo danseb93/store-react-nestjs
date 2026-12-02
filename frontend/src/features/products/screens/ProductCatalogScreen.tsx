@@ -12,6 +12,11 @@ export function ProductCatalogScreen() {
   const catalog = useCatalog()
   const { data, error, isLoading } = catalog.productsRequest
 
+  function closeCheckout() {
+    catalog.setIsCheckoutOpen(false)
+    catalog.retry()
+  }
+
   return (
     <>
       <section className="mx-auto max-w-7xl px-5 pb-10 pt-10 sm:px-8 sm:pt-14">
@@ -32,7 +37,7 @@ export function ProductCatalogScreen() {
       </section>
       {catalog.selectedProductId && <ProductDetailsDialog onAddToCart={catalog.addToCart} onClose={() => catalog.setSelectedProductId(null)} productId={catalog.selectedProductId} />}
       {catalog.isCartOpen && <CartDialog items={catalog.cartItems} onCheckout={() => { catalog.setIsCartOpen(false); catalog.setIsCheckoutOpen(true) }} onClose={() => catalog.setIsCartOpen(false)} onRemove={catalog.removeFromCart} onUpdateQuantity={catalog.updateCartQuantity} />}
-      {catalog.isCheckoutOpen && <CheckoutDialog items={catalog.cartItems} onClose={() => catalog.setIsCheckoutOpen(false)} onPaymentApproved={catalog.clearCart} />}
+      {catalog.isCheckoutOpen && <CheckoutDialog items={catalog.cartItems} onClose={closeCheckout} onPaymentApproved={catalog.clearCart} />}
       <button aria-label={`Abrir carrito, ${catalog.cartItemCount} ${catalog.cartItemCount === 1 ? 'producto' : 'productos'}`} className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-xl shadow-brand/30 transition hover:-translate-y-0.5 hover:bg-brand-strong" onClick={() => catalog.setIsCartOpen(true)} type="button"><Icon className="size-5" name="bag" />Carrito<span className="grid min-w-6 place-items-center rounded-full bg-white/20 px-1.5 py-0.5 text-xs">{catalog.cartItemCount}</span></button>
     </>
   )

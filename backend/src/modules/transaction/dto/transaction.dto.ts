@@ -112,6 +112,30 @@ export class ShippingAddressDto {
   deliveryInstructions?: string;
 }
 
+export class CustomerDataDto {
+  @ApiProperty({ example: '573307654321', maxLength: 30 })
+  @IsString()
+  @Matches(/^\+?\d[\d\s()-]{5,28}$/)
+  @MaxLength(30)
+  phoneNumber: string;
+
+  @ApiProperty({ example: 'Juan Alfonso Pérez Rodríguez', maxLength: 120 })
+  @IsString()
+  @Matches(/\S/)
+  @MinLength(2)
+  @MaxLength(120)
+  fullName: string;
+
+  @ApiProperty({ example: '1234567890', maxLength: 30 })
+  @IsString()
+  @Matches(/^[a-zA-Z0-9.-]{3,30}$/)
+  legalId: string;
+
+  @ApiProperty({ example: 'CC', enum: ['CC', 'CE', 'NIT', 'TI', 'PP'] })
+  @IsIn(['CC', 'CE', 'NIT', 'TI', 'PP'])
+  legalIdType: 'CC' | 'CE' | 'NIT' | 'TI' | 'PP';
+}
+
 export class CreateTransactionDto {
   @ApiProperty({
     description:
@@ -148,6 +172,12 @@ export class CreateTransactionDto {
   @ValidateNested()
   @Type(() => ShippingAddressDto)
   shippingAddress: ShippingAddressDto;
+
+  @ApiProperty({ type: () => CustomerDataDto })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => CustomerDataDto)
+  customerData: CustomerDataDto;
 
   @ApiProperty({ example: TRANSACTION_EXAMPLES.email })
   @IsEmail()

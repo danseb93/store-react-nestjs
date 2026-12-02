@@ -1,4 +1,4 @@
-import { TransactionStatus } from './transaction.entity';
+import { CustomerDataRecord, TransactionStatus } from './transaction.entity';
 import type { ShippingAddressRecord } from './transaction.repository';
 
 export interface AcceptanceTerms {
@@ -26,6 +26,7 @@ export interface CreateWompiTransaction {
   amountInCents: number;
   currency: 'COP';
   customerEmail: string;
+  customerData: CustomerDataRecord;
   paymentMethod: {
     type: 'CARD';
     token: string;

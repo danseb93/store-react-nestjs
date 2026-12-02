@@ -1,6 +1,8 @@
 import { Icon } from '../../../shared/components/Icon'
 import type { DeliveryStepProps } from '../interfaces/checkout-ui.interface'
 
+const legalIdTypes = ['CC', 'CE', 'NIT', 'TI', 'PP'] as const
+
 export function DeliveryStep({ delivery, onChange, onSubmit }: DeliveryStepProps) {
   return (
     <form className="space-y-5 p-5 sm:p-8" onSubmit={onSubmit}>
@@ -24,6 +26,23 @@ export function DeliveryStep({ delivery, onChange, onSubmit }: DeliveryStepProps
         <label className="block text-sm font-semibold text-ink">
           Teléfono (incluye código de país)
           <input autoComplete="tel" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={30} minLength={7} onChange={(event) => onChange('phone', event.target.value)} placeholder="573109999999" required type="tel" value={delivery.phone} />
+        </label>
+        <label className="block text-sm font-semibold text-ink">
+          Tipo de documento
+          <select className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" onChange={(event) => {
+            const type = legalIdTypes.find((option) => option === event.target.value)
+            if (type) onChange('legalIdType', type)
+          }} required value={delivery.legalIdType}>
+            <option value="CC">Cédula de ciudadanía</option>
+            <option value="CE">Cédula de extranjería</option>
+            <option value="NIT">NIT</option>
+            <option value="TI">Tarjeta de identidad</option>
+            <option value="PP">Pasaporte</option>
+          </select>
+        </label>
+        <label className="block text-sm font-semibold text-ink">
+          Número de documento
+          <input autoComplete="off" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={30} minLength={3} onChange={(event) => onChange('legalId', event.target.value)} required value={delivery.legalId} />
         </label>
         <label className="block text-sm font-semibold text-ink">
           Departamento

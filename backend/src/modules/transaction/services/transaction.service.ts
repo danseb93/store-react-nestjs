@@ -207,6 +207,12 @@ export class TransactionService {
       phoneNumber: dto.shippingAddress.phone.replace(/\D/g, ''),
       postalCode: dto.shippingAddress.postalCode.trim(),
     } satisfies CreateTransactionRecord['shippingAddress'];
+    const customerData = {
+      phoneNumber: dto.customerData.phoneNumber.replace(/\D/g, ''),
+      fullName: dto.customerData.fullName.trim(),
+      legalId: dto.customerData.legalId.trim(),
+      legalIdType: dto.customerData.legalIdType,
+    };
     const record: CreateTransactionRecord = {
       id: dto.idempotencyKey,
       idempotencyKey: dto.idempotencyKey,
@@ -217,6 +223,7 @@ export class TransactionService {
       deliveryFeeInCents: quote.deliveryFeeInCents,
       reference,
       customerEmail: dto.customerEmail.trim(),
+      customerData,
       currency,
       installments: dto.installments,
       shippingAddress,
@@ -245,6 +252,7 @@ export class TransactionService {
       amountInCents: quote.amountInCents,
       currency,
       customerEmail: dto.customerEmail,
+      customerData,
       paymentMethod: {
         type: 'CARD',
         token: dto.cardToken,

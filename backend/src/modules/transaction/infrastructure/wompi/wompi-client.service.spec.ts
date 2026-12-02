@@ -34,6 +34,12 @@ describe('WompiClientService', () => {
       amountInCents: 5000,
       currency: 'COP',
       customerEmail: 'customer@example.com',
+      customerData: {
+        phoneNumber: '573307654321',
+        fullName: 'Juan Alfonso Pérez Rodríguez',
+        legalId: '1234567890',
+        legalIdType: 'CC',
+      },
       paymentMethod: {
         type: 'CARD',
         token: 'tok_test_example',
@@ -60,6 +66,17 @@ describe('WompiClientService', () => {
 
     expect(JSON.parse(requestBody)).toEqual(
       expect.objectContaining({
+        acceptance_token: 'acceptance-token',
+        accept_personal_auth: 'personal-data-token',
+        amount_in_cents: 5000,
+        currency: 'COP',
+        customer_email: 'customer@example.com',
+        customer_data: {
+          phone_number: '573307654321',
+          full_name: 'Juan Alfonso Pérez Rodríguez',
+          legal_id: '1234567890',
+          legal_id_type: 'CC',
+        },
         payment_method_type: 'CARD',
         payment_method: {
           type: 'CARD',
@@ -76,6 +93,8 @@ describe('WompiClientService', () => {
           phone_number: '573109999999',
           postal_code: '111111',
         },
+        reference: 'store-reference',
+        signature: 'integrity-signature',
       }),
     );
   });

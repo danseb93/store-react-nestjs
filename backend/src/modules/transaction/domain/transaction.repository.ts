@@ -1,4 +1,8 @@
-import { Transaction, TransactionStatus } from './transaction.entity';
+import {
+  CustomerDataRecord,
+  Transaction,
+  TransactionStatus,
+} from './transaction.entity';
 
 export interface CheckoutProduct {
   id: string;
@@ -28,6 +32,7 @@ export interface CreateTransactionRecord {
   deliveryFeeInCents: number;
   reference: string;
   customerEmail: string;
+  customerData: CustomerDataRecord;
   currency: string;
   installments: number;
   shippingAddress: ShippingAddressRecord;
