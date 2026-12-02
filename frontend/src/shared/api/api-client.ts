@@ -13,6 +13,16 @@ function getErrorMessage(payload: unknown, status: number): string {
     return payload.message
   }
 
+  if (
+    typeof payload === 'object' &&
+    payload !== null &&
+    'message' in payload &&
+    Array.isArray(payload.message) &&
+    payload.message.every((message) => typeof message === 'string')
+  ) {
+    return payload.message.join(' ')
+  }
+
   return `La solicitud a la API falló (${status}).`
 }
 
@@ -34,6 +44,29 @@ export async function apiGet<T>(
       signal,
     },
   )
+  const payload: unknown = await response.json()
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, response.status))
+  }
+
+  return payload as T
+}
+
+export async function apiPost<T>(
+  path: string,
+  body: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+    signal,
+  })
   const payload: unknown = await response.json()
 
   if (!response.ok) {

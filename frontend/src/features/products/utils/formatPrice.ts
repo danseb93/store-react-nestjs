@@ -1,7 +1,7 @@
 const copFormatter = new Intl.NumberFormat('es-CO', {
   style: 'currency',
   currency: 'COP',
-  maximumFractionDigits: 0,
+  maximumFractionDigits: 2,
 })
 
 export function formatPrice(price: number): string {

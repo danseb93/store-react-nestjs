@@ -7,11 +7,13 @@ import { formatPrice } from '../utils/formatPrice'
 interface ProductDetailsDialogProps {
   productId: string
   onClose: () => void
+  onAddToCart: (product: Product) => void
 }
 
 export function ProductDetailsDialog({
   productId,
   onClose,
+  onAddToCart,
 }: ProductDetailsDialogProps) {
   const { product, error, isLoading } = useProduct(productId)
 
@@ -60,13 +62,21 @@ export function ProductDetailsDialog({
             <p className="mt-2 text-sm text-muted">{error}</p>
           </div>
         )}
-        {product && <ProductDetails product={product} />}
+        {product && (
+          <ProductDetails onAddToCart={onAddToCart} product={product} />
+        )}
       </section>
     </div>
   )
 }
 
-function ProductDetails({ product }: { product: Product }) {
+function ProductDetails({
+  product,
+  onAddToCart,
+}: {
+  product: Product
+  onAddToCart: (product: Product) => void
+}) {
   const isAvailable = product.quantity > 0
 
   return (
@@ -115,6 +125,15 @@ function ProductDetails({ product }: { product: Product }) {
             {isAvailable ? `${product.quantity} unidades disponibles` : 'Sin unidades disponibles'}
           </p>
         </div>
+        <button
+          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={!isAvailable}
+          onClick={() => onAddToCart(product)}
+          type="button"
+        >
+          <Icon className="size-4" name="bag" />
+          Agregar al carrito
+        </button>
       </div>
     </>
   )
