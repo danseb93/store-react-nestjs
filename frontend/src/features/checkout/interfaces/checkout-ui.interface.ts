@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import type {
   CartItem,
+  CheckoutQuote,
   DeliveryInfo,
   Transaction,
   WompiAcceptance,
@@ -49,6 +50,7 @@ export interface PaymentStepProps {
   acceptance: WompiAcceptance | null
   acceptanceError: string | null
   isLoadingAcceptance: boolean
+  isLoadingQuote: boolean
   cardBrand: CardBrand
   form: PaymentForm
   formError: string | null
@@ -61,16 +63,16 @@ export interface PaymentStepProps {
   onAcceptedTermsChange: (accepted: boolean) => void
   onAcceptedPersonalDataChange: (accepted: boolean) => void
   onReloadAcceptance: () => void
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void | Promise<void>
   onBack: () => void
 }
 
 export interface SummaryStepProps {
-  items: CartItem[]
+  quote: CheckoutQuote | null
+  isLoadingQuote: boolean
   delivery: DeliveryForm
   form: PaymentForm
   cardBrand: CardBrand
-  total: number
   formError: string | null
   isSubmitting: boolean
   onBack: () => void

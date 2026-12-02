@@ -4,15 +4,21 @@ export type TransactionStatus =
   | 'DECLINED'
   | 'VOIDED'
   | 'ERROR'
-  | 'PROCESSING';
+  | 'PROCESSING'
+  | 'EXPIRED';
 
 export class Transaction {
   id!: string;
   amountInCents!: number;
+  subtotalInCents!: number;
+  taxRate!: number;
+  taxInCents!: number;
+  deliveryFeeInCents!: number;
   status!: TransactionStatus;
   statusMessage?: string | null;
   reference!: string;
   currency!: string;
   createdAt!: Date;
   redirectUrl?: string | null;
+  wompiTransactionId?: string | null;
 }

@@ -2,12 +2,13 @@ import { applyDecorators, HttpStatus } from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
 import {
   AcceptanceTermsResponseDto,
+  CheckoutQuoteResponseDto,
   CreateTransactionResponseDto,
   GetTransactionResponseDto,
 } from './dto/transaction.dto';
 
 export function ApiTransactionResponses(
-  type: 'acceptance' | 'create' | 'get',
+  type: 'acceptance' | 'quote' | 'create' | 'get',
 ) {
   const successResponse =
     type === 'acceptance'
@@ -16,17 +17,23 @@ export function ApiTransactionResponses(
           description: 'Wompi acceptance agreements retrieved',
           type: AcceptanceTermsResponseDto,
         })
-      : type === 'create'
+      : type === 'quote'
         ? ApiResponse({
-            status: HttpStatus.ACCEPTED,
-            description: 'Transaction accepted and pending processing',
-            type: CreateTransactionResponseDto,
-          })
-        : ApiResponse({
             status: HttpStatus.OK,
-            description: 'Transaction status retrieved from Wompi',
-            type: GetTransactionResponseDto,
-          });
+            description: 'Checkout quote calculated',
+            type: CheckoutQuoteResponseDto,
+          })
+        : type === 'create'
+          ? ApiResponse({
+              status: HttpStatus.ACCEPTED,
+              description: 'Transaction accepted and pending processing',
+              type: CreateTransactionResponseDto,
+            })
+          : ApiResponse({
+              status: HttpStatus.OK,
+              description: 'Transaction status retrieved from Wompi',
+              type: GetTransactionResponseDto,
+            });
 
   return applyDecorators(
     successResponse,
@@ -37,6 +44,10 @@ export function ApiTransactionResponses(
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
       description: 'Product or transaction not found',
+    }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description: 'Insufficient stock or checkout quote changed',
     }),
     ApiResponse({
       status: HttpStatus.BAD_GATEWAY,

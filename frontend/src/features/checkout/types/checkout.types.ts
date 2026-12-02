@@ -30,6 +30,8 @@ export type TransactionStatus =
   | 'DECLINED'
   | 'VOIDED'
   | 'ERROR'
+  | 'PROCESSING'
+  | 'EXPIRED'
 
 export interface WompiAcceptance {
   acceptanceToken: string
@@ -43,6 +45,10 @@ export interface Transaction {
   id: string
   reference: string
   amountInCents: number
+  subtotalInCents: number
+  taxRate: number
+  taxInCents: number
+  deliveryFeeInCents: number
   currency: string
   status: TransactionStatus
   statusMessage: string | null
@@ -50,8 +56,27 @@ export interface Transaction {
   redirectUrl: string | null
 }
 
+export interface CheckoutQuoteItem {
+  productId: string
+  productName: string
+  quantity: number
+  unitPriceInCents: number
+  lineTotalInCents: number
+}
+
+export interface CheckoutQuote {
+  items: CheckoutQuoteItem[]
+  subtotalInCents: number
+  taxRate: number
+  taxInCents: number
+  deliveryFeeInCents: number
+  amountInCents: number
+  currency: 'COP'
+}
+
 export interface CreateTransactionPayload {
   idempotencyKey: string
+  expectedAmountInCents: number
   items: Array<{ productId: string; quantity: number }>
   shippingAddress: DeliveryInfo
   customerEmail: string

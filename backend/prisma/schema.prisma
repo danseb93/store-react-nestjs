@@ -8,29 +8,70 @@ datasource db {
 }
 
 model Product {
-  id          String         @id
-  name        String         @db.VarChar(200)
-  description String         @db.VarChar(500)
+  id          String   @id
+  name        String   @db.VarChar(200)
+  description String   @db.VarChar(500)
   quantity    Int
   price       Float
-  images      String[]       @default([])
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  images      String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
-
 model Transaction {
-  id                String   @id
-  createdAt         DateTime @map("created_at")
-  amountInCents     Int      @map("amount_in_cents")
-  status            String
-  reference         String   @unique
-  customerEmail     String   @map("customer_email")
-  currency          String
-  paymentMethodType String   @map("payment_method_type")
-  paymentMethod     Json     @map("payment_method")
-  shippingAddress   Json     @map("shipping_address")
-  redirectUrl       String?  @map("redirect_url")
-  paymentLinkId     String?  @map("payment_link_id")
-  idempotencyKey    String?  @unique @map("idempotency_key")
+  id                 String            @id
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @default(now()) @updatedAt @map("updated_at")
+  amountInCents      Int               @map("amount_in_cents")
+  subtotalInCents    Int               @default(0) @map("subtotal_in_cents")
+  taxRate            Float             @default(0) @map("tax_rate")
+  taxInCents         Int               @default(0) @map("tax_in_cents")
+  deliveryFeeInCents Int               @default(0) @map("delivery_fee_in_cents")
+  status             String
+  reference          String            @unique
+  customerEmail      String            @map("customer_email")
+  currency           String
+  paymentMethodType  String            @map("payment_method_type")
+  paymentMethod      Json              @map("payment_method")
+  shippingAddress    Json              @map("shipping_address")
+  redirectUrl        String?           @map("redirect_url")
+  paymentLinkId      String?           @map("payment_link_id")
+  idempotencyKey     String?           @unique @map("idempotency_key")
+  wompiTransactionId String?           @unique @map("wompi_transaction_id")
+  statusMessage      String?           @map("status_message")
+  items              TransactionItem[]
+  delivery           Delivery?
+}
+
+model TransactionItem {
+  id               String      @id @default(cuid())
+  transactionId    String      @map("transaction_id")
+  productId        String      @map("product_id")
+  productName      String      @map("product_name")
+  quantity         Int
+  unitPriceInCents Int         @map("unit_price_in_cents")
+  lineTotalInCents Int         @map("line_total_in_cents")
+  transaction      Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+  @@map("transaction_items")
+}
+
+model Delivery {
+  id            String      @id @default(cuid())
+  transactionId String      @unique @map("transaction_id")
+  status        String      @default("READY")
+  customerEmail String      @map("customer_email")
+  recipientName String      @map("recipient_name")
+  phoneNumber   String      @map("phone_number")
+  addressLine1  String      @map("address_line_1")
+  addressLine2  String?     @map("address_line_2")
+  country       String
+  region        String
+  city          String
+  postalCode    String      @map("postal_code")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@map("deliveries")
 }

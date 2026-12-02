@@ -11,9 +11,11 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiTransactionResponses } from './transaction-responses.decorator';
 import {
   AcceptanceTermsResponseDto,
+  CheckoutQuoteResponseDto,
   CreateTransactionDto,
   CreateTransactionResponseDto,
   GetTransactionResponseDto,
+  QuoteTransactionDto,
   TransactionDto,
 } from './dto/transaction.dto';
 import { TransactionService } from './services/transaction.service';
@@ -34,6 +36,24 @@ export class TransactionController {
       statusCode: HttpStatus.OK,
       success: true,
       message: 'Wompi acceptance agreements retrieved successfully',
+      data,
+    };
+  }
+
+  @Post('quote')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Quote product prices, 19% VAT and nationwide delivery',
+  })
+  @ApiTransactionResponses('quote')
+  async quote(
+    @Body() dto: QuoteTransactionDto,
+  ): Promise<CheckoutQuoteResponseDto> {
+    const data = await this.transactionService.quote(dto);
+    return {
+      statusCode: HttpStatus.OK,
+      success: true,
+      message: 'Checkout quote calculated successfully',
       data,
     };
   }
@@ -59,9 +79,7 @@ export class TransactionController {
     summary: 'Get the latest transaction status from Wompi',
   })
   @ApiTransactionResponses('get')
-  async findById(
-    @Param('id') id: string,
-  ): Promise<GetTransactionResponseDto> {
+  async findById(@Param('id') id: string): Promise<GetTransactionResponseDto> {
     const transaction = await this.transactionService.findById(id);
     return {
       statusCode: HttpStatus.OK,

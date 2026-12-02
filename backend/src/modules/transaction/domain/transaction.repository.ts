@@ -2,7 +2,9 @@ import { Transaction, TransactionStatus } from './transaction.entity';
 
 export interface CheckoutProduct {
   id: string;
+  name: string;
   price: number;
+  quantity: number;
 }
 
 export interface ShippingAddressRecord {
@@ -20,24 +22,53 @@ export interface CreateTransactionRecord {
   id: string;
   idempotencyKey: string;
   amountInCents: number;
-  status: string;
+  subtotalInCents: number;
+  taxRate: number;
+  taxInCents: number;
+  deliveryFeeInCents: number;
   reference: string;
   customerEmail: string;
   currency: string;
-  createdAt: Date;
-  redirectUrl: string | null;
   installments: number;
   shippingAddress: ShippingAddressRecord;
+  items: Array<{
+    productId: string;
+    productName: string;
+    quantity: number;
+    unitPriceInCents: number;
+    lineTotalInCents: number;
+  }>;
+}
+
+export interface ReserveTransactionResult {
+  transaction: Transaction;
+  created: boolean;
 }
 
 export interface TransactionRepository {
   findCheckoutProducts(ids: string[]): Promise<CheckoutProduct[]>;
   findByIdempotencyKey(key: string): Promise<Transaction | null>;
   findById(id: string): Promise<Transaction | null>;
-  create(data: CreateTransactionRecord): Promise<Transaction>;
+  reserveAndCreate(
+    data: CreateTransactionRecord,
+  ): Promise<ReserveTransactionResult>;
+  attachWompiTransaction(
+    id: string,
+    transactionId: string,
+    status: TransactionStatus,
+    statusMessage: string | null,
+    redirectUrl: string | null,
+  ): Promise<Transaction>;
   updateStatus(
     id: string,
     status: TransactionStatus,
     statusMessage: string | null,
   ): Promise<Transaction>;
+}
+
+export class InsufficientStockError extends Error {
+  constructor(readonly productId: string) {
+    super(`Insufficient stock for product ${productId}`);
+    this.name = 'InsufficientStockError';
+  }
 }

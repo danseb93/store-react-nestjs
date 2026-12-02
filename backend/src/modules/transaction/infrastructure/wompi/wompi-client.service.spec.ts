@@ -79,4 +79,43 @@ describe('WompiClientService', () => {
       }),
     );
   });
+
+  it('reconciles an unlinked local attempt by its stable Wompi reference', async () => {
+    const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: [
+            {
+              id: 'wompi-transaction-1',
+              reference: 'store-stable-reference',
+              created_at: '2026-12-02T10:00:00.000Z',
+              amount_in_cents: 2_005_950,
+              currency: 'COP',
+              status: 'PENDING',
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    const configService = {
+      get: jest.fn().mockReturnValue('https://sandbox.wompi.co/v1'),
+      getOrThrow: jest.fn().mockReturnValue('prv_test_example'),
+    } as unknown as ConfigService;
+    const client = new WompiClientService(configService);
+
+    await expect(
+      client.getTransactionByReference('store-stable-reference'),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        id: 'wompi-transaction-1',
+        reference: 'store-stable-reference',
+        amountInCents: 2_005_950,
+        status: 'PENDING',
+      }),
+    );
+    expect(fetch.mock.calls[0]?.[0]).toBe(
+      'https://sandbox.wompi.co/v1/transactions?reference=store-stable-reference',
+    );
+  });
 });
