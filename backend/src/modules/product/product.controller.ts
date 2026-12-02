@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiProductResponses } from './product-responses.decorator';
@@ -14,6 +15,7 @@ import { ProductService } from './services/product.service';
 import {
   CreateProductDto,
   CreateProductResponseDto,
+  GetProductsQueryDto,
   GetProductResponseDto,
   GetProductsResponseDto,
   UpdateProductDto,
@@ -28,13 +30,21 @@ export class ProductController {
   @Get()
   @ApiOperation({ summary: 'Get all products' })
   @ApiProductResponses('list')
-  async findAll(): Promise<GetProductsResponseDto> {
-    const data = await this.productService.findAll();
+  async findAll(
+    @Query() pagination: GetProductsQueryDto,
+  ): Promise<GetProductsResponseDto> {
+    const { products, total } = await this.productService.findAll(pagination);
     return {
       statusCode: HttpStatus.OK,
       success: true,
       message: 'Products retrieved successfully',
-      data,
+      data: products,
+      pagination: {
+        page: pagination.page,
+        limit: pagination.limit,
+        total,
+        totalPages: Math.ceil(total / pagination.limit),
+      },
     };
   }
 

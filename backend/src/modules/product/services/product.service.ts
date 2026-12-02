@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CreateProductDto, UpdateProductDto } from '../dto/product.dto';
+import type { ProductPagination } from '../domain/product.repository';
 import { ProductCreatorService } from './product-creator.service';
 import { ProductFinderService } from './product-finder.service';
 import { ProductRemoverService } from './product-remover.service';
@@ -14,8 +15,8 @@ export class ProductService {
     private readonly productRemoverService: ProductRemoverService,
   ) {}
 
-  findAll() {
-    return this.productFinderService.findAll();
+  findAll(pagination: ProductPagination) {
+    return this.productFinderService.findAll(pagination);
   }
 
   findById(id: string) {

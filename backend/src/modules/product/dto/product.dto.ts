@@ -1,4 +1,4 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { ApiProperty, PartialType, PickType } from '@nestjs/swagger';
 import {
   IsString,
   IsNotEmpty,
@@ -9,7 +9,11 @@ import {
   MaxLength,
 } from 'class-validator';
 import { PRODUCT_EXAMPLES } from '../product.examples';
-import { ResponseWrapperDto } from '../../../common';
+import {
+  PaginationDto,
+  ResponseWrapperDto,
+  ResponseWrapperWithPaginationDto,
+} from '../../../common';
 
 export class CreateProductDto {
   @ApiProperty({
@@ -58,6 +62,11 @@ export class CreateProductDto {
 }
 
 export class UpdateProductDto extends PartialType(CreateProductDto) {}
+
+export class GetProductsQueryDto extends PickType(PaginationDto, [
+  'page',
+  'limit',
+] as const) {}
 
 export class ProductDto {
   @ApiProperty({
@@ -138,7 +147,9 @@ export class GetProductResponseDto extends ResponseWrapperDto<ProductDto> {
   declare data: ProductDto;
 }
 
-export class GetProductsResponseDto extends ResponseWrapperDto<ProductDto[]> {
+export class GetProductsResponseDto extends ResponseWrapperWithPaginationDto<
+  ProductDto[]
+> {
   @ApiProperty({
     description: 'Response data payload',
     type: [ProductDto],

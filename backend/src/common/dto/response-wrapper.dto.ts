@@ -28,7 +28,7 @@ export class ResponseWrapperDto<T = null> {
     description: "Response data payload",
   })
   @IsOptional()
-  data?: T;
+  data?: null | T;
 }
 
 export class PaginationDto {

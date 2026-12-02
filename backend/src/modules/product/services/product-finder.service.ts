@@ -1,5 +1,8 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { ProductRepository } from '../domain/product.repository';
+import type {
+  ProductPagination,
+  ProductRepository,
+} from '../domain/product.repository';
 
 @Injectable()
 export class ProductFinderService {
@@ -10,9 +13,9 @@ export class ProductFinderService {
     private readonly productRepo: ProductRepository,
   ) {}
 
-  async findAll() {
+  async findAll(pagination: ProductPagination) {
     this.logger.log('Getting all products');
-    return this.productRepo.findAll();
+    return this.productRepo.findAll(pagination);
   }
 
   async findById(id: string) {

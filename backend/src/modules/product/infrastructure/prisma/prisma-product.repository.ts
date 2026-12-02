@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import {
   CreateProductData,
+  PaginatedProducts,
+  ProductPagination,
   ProductRepository,
   UpdateProductData,
 } from '../../domain/product.repository';
@@ -11,12 +13,22 @@ import { Product } from '../../domain/product.entity';
 export class PrismaProductRepository implements ProductRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(): Promise<Product[]> {
-    const products = await this.prisma.product.findMany({
-      orderBy: { createdAt: 'desc' },
-    }) as Product[];
+  async findAll(
+    { page, limit }: ProductPagination,
+  ): Promise<PaginatedProducts> {
+    const [products, total] = await Promise.all([
+      this.prisma.product.findMany({
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.product.count(),
+    ]);
 
-    return products.map((product) => product);
+    return {
+      products: products as Product[],
+      total,
+    };
   }
 
   async findById(id: string): Promise<Product | null> {

@@ -14,7 +14,7 @@ export class AppController {
   getStatus(): ResponseWrapperDto {
     return {
       success: true,
-      message: "Davivienda Test is running!",
+      message: "Operation completed successfully",
       statusCode: HttpStatus.OK,
       data: null,
     };

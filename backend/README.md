@@ -82,13 +82,13 @@ El backend utiliza [`.env`](.env). Los valores incluidos son adecuados para desa
 | `SWAGGER_USER` | Usuario básico de `/docs` | `admin` |
 | `SWAGGER_PASSWORD` | Contraseña básica de `/docs` | Solo valor de desarrollo |
 
-Cuando el backend se ejecuta directamente en el host, `DATABASE_URL` debe apuntar a `localhost`:
+El `.env` local debe apuntar a `localhost` cuando NestJS se ejecuta directamente en el host:
 
 ```env
 DATABASE_URL=postgresql://store_user:store_password@localhost:5432/store_db?schema=public
 ```
 
-El archivo incluido usa `db` como host, que corresponde al servicio de Docker Compose. Esa dirección no se resuelve al ejecutar NestJS directamente en Windows.
+El nombre `db` solo se resuelve desde otros contenedores conectados a la red de Docker Compose; no se resuelve al ejecutar NestJS directamente en Windows.
 
 ## Comandos
 
