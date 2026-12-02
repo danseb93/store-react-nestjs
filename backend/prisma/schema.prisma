@@ -7,7 +7,7 @@ datasource db {
   provider = "postgresql"
 }
 
-model Products {
+model Product {
   id          String         @id
   name        String         @db.VarChar(200)
   description String         @db.VarChar(500)
@@ -18,7 +18,7 @@ model Products {
 }
 
 
-model Transactions {
+model Transaction {
   id                String   @id
   createdAt         DateTime @map("created_at")
   amountInCents     Int      @map("amount_in_cents")

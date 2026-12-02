@@ -1,132 +1,116 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Store API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend de la tienda desarrollado con NestJS y TypeScript. Expone el estado de la API y operaciones CRUD para productos, persistidas con Prisma en PostgreSQL.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Tecnologías
 
-## Description
+- NestJS 12
+- TypeScript
+- Prisma 7
+- PostgreSQL 16
+- Swagger/OpenAPI
+- Docker Compose
+- Jest y Supertest
+- Oxlint
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Estado actual
 
-## Project setup
+- La API está disponible en `/api/v1`.
+- La documentación Swagger está disponible en `/docs` con autenticación básica.
+- El CRUD de productos está implementado en `/api/v1/products`.
+- El modelo `Transaction` existe en el esquema de Prisma, pero no hay módulo, controlador ni endpoint de pagos/transacciones implementado.
+- No hay migraciones versionadas en `prisma/`; el esquema se sincroniza localmente con `prisma db push`.
 
-```bash
-$ npm install
-```
+## Endpoints
 
-## Compile and run the project
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/v1` | Estado general de la API |
+| `GET` | `/api/v1/products` | Obtener todos los productos |
+| `GET` | `/api/v1/products/:id` | Obtener un producto por ID |
+| `POST` | `/api/v1/products` | Crear un producto |
+| `PATCH` | `/api/v1/products/:id` | Actualizar un producto |
+| `DELETE` | `/api/v1/products/:id` | Eliminar un producto |
 
-```bash
-# development
-$ npm run start
+La documentación Swagger permite probar las operaciones desde `/docs`.
 
-# watch mode
-$ npm run start:dev
+## Requisitos
 
-# production mode
-$ npm run start:prod
-```
+- Node.js y npm
+- Docker con Docker Compose
+- PostgreSQL 16, si no se usa Docker
 
-## Run tests
+## Configuración local
+
+Desde la raíz del proyecto:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+docker compose up -d db
 ```
 
-## Deployment
+El contenedor expone PostgreSQL en `localhost:5432` con los valores predeterminados de `docker-compose.yml`:
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+- Usuario: `store_user`
+- Contraseña: `store_password`
+- Base de datos: `store_db`
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Instalar dependencias y preparar la base de datos:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+cd backend
+npm install
+npx prisma generate
+npx prisma db push
+npm run start:dev
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+La aplicación escucha en `http://localhost:3000/api/v1` y Swagger en `http://localhost:3000/docs`.
 
-## Observability
+## Variables de entorno
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+El backend utiliza [`.env`](.env). Los valores incluidos son adecuados para desarrollo local.
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+| Variable | Propósito | Valor local |
+|---|---|---|
+| `PORT` | Puerto HTTP | `3000` |
+| `NODE_ENV` | Entorno de ejecución | `development` |
+| `CORS_ORIGIN` | Orígenes permitidos por CORS | Frontend local en `5173` |
+| `DATABASE_URL` | Conexión a PostgreSQL | Base local `store_db` |
+| `DATABASE_MAX_POOL_SIZE` | Máximo de conexiones Prisma | `10` |
+| `DATABASE_CONNECTION_TIMEOUT_MS` | Timeout de conexión | `5000` |
+| `DATABASE_IDLE_TIMEOUT_MS` | Timeout de conexiones inactivas | `30000` |
+| `SWAGGER_USER` | Usuario básico de `/docs` | `admin` |
+| `SWAGGER_PASSWORD` | Contraseña básica de `/docs` | Solo valor de desarrollo |
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+Cuando el backend se ejecuta directamente en el host, `DATABASE_URL` debe apuntar a `localhost`:
 
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+```env
+DATABASE_URL=postgresql://store_user:store_password@localhost:5432/store_db?schema=public
+```
+
+El archivo incluido usa `db` como host, que corresponde al servicio de Docker Compose. Esa dirección no se resuelve al ejecutar NestJS directamente en Windows.
+
+## Comandos
 
 ```bash
-$ npx @nestjs/observe link
+npm run build       # Compilar
+npm run start       # Ejecutar una vez
+npm run start:dev   # Ejecutar con recarga
+npm run start:debug # Ejecutar con depurador y recarga
+npm run start:prod  # Ejecutar la compilación
+npm run lint        # Analizar src y test
+npm run format      # Formatear TypeScript
+npm test            # Ejecutar pruebas unitarias
+npm run test:e2e    # Ejecutar pruebas end-to-end
+npm run test:cov    # Generar cobertura
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
+## Prisma
 
 ```bash
-$ npm install @nestjs/observe
+npx prisma generate
+npx prisma db push
+npx prisma studio
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+`npx prisma db push` es el procedimiento representado por el proyecto actual; no existe una carpeta `prisma/migrations`.

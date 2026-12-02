@@ -9,8 +9,8 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { PaginationDto } from './response-wrapper.dto.js';
-import { SortOrder } from '../enums/sort.enum.js';
+import { PaginationDto } from './response-wrapper.dto';
+import { SortOrder } from '../enums/sort.enum';
 
 export class BaseQueryDto extends OmitType(PaginationDto, [
   'page',

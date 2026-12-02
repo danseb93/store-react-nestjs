@@ -20,7 +20,12 @@ describe('AppController (e2e)', () => {
     return request(app.getHttpServer())
       .get('/')
       .expect(200)
-      .expect('Hello World!');
+      .expect({
+        success: true,
+        message: 'Davivienda Test is running!',
+        statusCode: 200,
+        data: null,
+      });
   });
 
   afterEach(async () => {
