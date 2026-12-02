@@ -12,6 +12,9 @@ export type UpdateProductData = Partial<
 export interface ProductPagination {
   page: number;
   limit: number;
+  name?: string;
+  minPrice?: number;
+  maxPrice?: number;
 }
 
 export interface PaginatedProducts {

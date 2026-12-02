@@ -1,13 +1,20 @@
-import { ApiProperty, PartialType, PickType } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  PartialType,
+  PickType,
+} from '@nestjs/swagger';
 import {
   IsString,
   IsNotEmpty,
   IsInt,
   IsNumber,
   IsPositive,
+  IsOptional,
   Min,
   MaxLength,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { PRODUCT_EXAMPLES } from '../product.examples';
 import {
   PaginationDto,
@@ -66,7 +73,39 @@ export class UpdateProductDto extends PartialType(CreateProductDto) {}
 export class GetProductsQueryDto extends PickType(PaginationDto, [
   'page',
   'limit',
-] as const) {}
+] as const) {
+  @ApiPropertyOptional({
+    description: 'Filter products by name (case-insensitive partial match)',
+    type: String,
+    maxLength: 200,
+  })
+  @IsOptional()
+  @IsString({ message: 'Name must be a string' })
+  @MaxLength(200, { message: 'Name must be shorter than 200 characters' })
+  readonly name?: string;
+
+  @ApiPropertyOptional({
+    description: 'Minimum product price',
+    type: Number,
+    minimum: 0,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'Minimum price must be a valid number' })
+  @Min(0, { message: 'Minimum price cannot be negative' })
+  readonly minPrice?: number;
+
+  @ApiPropertyOptional({
+    description: 'Maximum product price',
+    type: Number,
+    minimum: 0,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'Maximum price must be a valid number' })
+  @Min(0, { message: 'Maximum price cannot be negative' })
+  readonly maxPrice?: number;
+}
 
 export class ProductDto {
   @ApiProperty({
