@@ -11,9 +11,18 @@ npm install
 npm run dev
 ```
 
-La API debe estar disponible en `http://localhost:3000/api/v1`. Para apuntar a
-otra instancia, define `VITE_API_URL` (por ejemplo,
-`VITE_API_URL=http://localhost:3000/api/v1`). También puedes validar el código
+Configura las variables locales en `.env` (puedes partir de `.env.example`):
+
+```env
+VITE_API_URL=http://localhost:3000/api/v1
+VITE_WOMPI_API_URL=https://sandbox.wompi.co/v1
+VITE_WOMPI_PUBLIC_KEY=pub_test_...
+```
+
+La llave pública debe coincidir con `WOMPI_PUBLIC_KEY` del backend y la URL debe
+corresponder al ambiente de esas llaves. Para producción, usa
+`https://production.wompi.co/v1` y llaves `prod`. Vite carga `.env` al iniciar;
+reinicia `npm run dev` después de modificarlo. También puedes validar el código
 con `npm run lint` y crear la versión de producción con `npm run build`.
 
 ## Estructura
@@ -56,4 +65,4 @@ El catálogo permite agregar productos al carrito y pagar con tarjeta usando Wom
 3. La API recibe únicamente el token, cuotas, email, aceptación y productos/cantidades. El backend calcula el total desde la base de datos, firma y crea la transacción.
 4. El frontend muestra `PENDING` y consulta el estado mediante la API propia; no consulta Wompi directamente para verificar el pago.
 
-La llave pública se recibe de la API y se usa solo para tokenizar. No configures llaves privadas ni el secreto de integridad como variables `VITE_*`; pertenecen exclusivamente al backend. Esta integración no acredita por sí sola el cumplimiento PCI DSS: consulta el README del backend para conocer los límites y requisitos de validación.
+`VITE_WOMPI_PUBLIC_KEY` se usa solo para tokenizar y se comprueba contra la llave pública que entrega la API. Las variables `VITE_*` se incluyen en el bundle público: no configures `WOMPI_PRIVATE_KEY` ni `WOMPI_INTEGRITY_SECRET` en este proyecto; pertenecen exclusivamente al backend. Esta integración no acredita por sí sola el cumplimiento PCI DSS: consulta el README del backend para conocer los límites y requisitos de validación.

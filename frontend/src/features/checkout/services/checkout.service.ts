@@ -12,7 +12,18 @@ import type {
   WompiAcceptance,
 } from '../types/checkout.types'
 
-const WOMPI_API_URL = 'https://api.wompi.co/v1'
+const WOMPI_API_URL = (
+  import.meta.env.VITE_WOMPI_API_URL || 'https://sandbox.wompi.co/v1'
+).replace(/\/+$/, '')
+const WOMPI_PUBLIC_KEY = import.meta.env.VITE_WOMPI_PUBLIC_KEY?.trim()
+
+function getWompiPublicKey(): string {
+  if (!WOMPI_PUBLIC_KEY) {
+    throw new Error('Configura VITE_WOMPI_PUBLIC_KEY en frontend/.env.')
+  }
+
+  return WOMPI_PUBLIC_KEY
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -66,6 +77,7 @@ async function requestWompi(
 export async function getWompiAcceptance(
   signal: AbortSignal,
 ): Promise<WompiAcceptance> {
+  const configuredPublicKey = getWompiPublicKey()
   const response = await apiGet<AcceptanceResponse>(
     '/transactions/acceptance',
     {},
@@ -75,18 +87,28 @@ export async function getWompiAcceptance(
   if (!response.success || !response.data?.publicKey) {
     throw new Error('La API no devolvió la configuración de aceptación de Wompi.')
   }
+  if (response.data.publicKey !== configuredPublicKey) {
+    throw new Error(
+      'VITE_WOMPI_PUBLIC_KEY no coincide con la llave pública configurada en el backend.',
+    )
+  }
 
   return response.data
 }
 
 export async function tokenizeCard(
   card: CardDetails,
-  merchantPublicKey: string,
 ): Promise<string> {
+  const merchantPublicKey = getWompiPublicKey()
   const authorization = `Bearer ${merchantPublicKey}`
   const keyPayload = await requestWompi(
     '/tokens/keys/tokenization',
-    { headers: { Authorization: authorization } },
+    {
+      headers: {
+        Authorization: authorization,
+        'Content-Type': 'application/json',
+      },
+    },
     'obtener la llave de tokenización',
   )
   const keyData = readRecord(readRecord(keyPayload, 'leer la llave').data, 'leer la llave')

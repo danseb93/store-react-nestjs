@@ -182,7 +182,7 @@ export function CheckoutDialog({
     }
 
     try {
-      const cardToken = await tokenizeCard(card, acceptance.publicKey)
+      const cardToken = await tokenizeCard(card)
       setForm((current) => ({
         ...current,
         cardHolder: '',
