@@ -73,7 +73,7 @@ export function useCheckout(
   const recoveryTransactionId = recovery?.transactionId
   const recoveryIdempotencyKey = recovery?.idempotencyKey
   const [step, setStep] = useState<CheckoutStep>(
-    recovery ? 'status' : 'delivery',
+    recovery ? 'status' : 'identification',
   )
   const [delivery, setDelivery] = useState<DeliveryForm>(EMPTY_DELIVERY)
   const [form, setForm] = useState<PaymentForm>(EMPTY_PAYMENT)
@@ -94,6 +94,12 @@ export function useCheckout(
   )
   const polling = useCheckoutPolling(transaction, setTransaction, onPaymentApproved)
   const acceptance = acceptanceState.acceptance
+
+  useEffect(() => {
+    if (transaction && FINAL_STATUSES.has(transaction.status)) {
+      dispatch(clearCheckoutRecovery())
+    }
+  }, [dispatch, transaction])
 
   useEffect(() => {
     if (
@@ -152,6 +158,12 @@ export function useCheckout(
 
   function updatePayment<Key extends keyof PaymentForm>(key: Key, value: PaymentForm[Key]) {
     setForm((current) => ({ ...current, [key]: value }))
+  }
+
+  function handleIdentificationSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFormError(null)
+    setStep('delivery')
   }
 
   function handleDeliverySubmit(event: FormEvent<HTMLFormElement>) {
@@ -284,7 +296,7 @@ export function useCheckout(
     setRecoveryError(null)
     setIsRecovering(false)
     setIdempotencyKey(recovery?.idempotencyKey ?? idempotencyKey)
-    setStep('delivery')
+    setStep('identification')
   }
 
   function finishCheckout() {
@@ -307,7 +319,7 @@ export function useCheckout(
     recoveryError, isRecovering, retryRecovery, restartCheckout,
     finishCheckout,
     quote, isLoadingQuote, isPending, isFinal, cardBrand: getCardBrand(form.cardNumber),
-    updateDelivery, updatePayment, handleDeliverySubmit, handlePaymentSubmit,
+    updateDelivery, updatePayment, handleIdentificationSubmit, handleDeliverySubmit, handlePaymentSubmit,
     handleConfirmPayment, reloadAcceptance: acceptanceState.reload,
   }
 }

@@ -13,6 +13,7 @@ const { CartDialog } = await import('./CartDialog')
 const { CheckoutDialog } = await import('./CheckoutDialog')
 const { CheckoutSteps } = await import('./CheckoutSteps')
 const { DeliveryStep } = await import('./DeliveryStep')
+const { IdentificationStep } = await import('./IdentificationStep')
 const { PaymentStep } = await import('./PaymentStep')
 const { SummaryStep } = await import('./SummaryStep')
 
@@ -86,9 +87,10 @@ const transaction: Transaction = {
 
 function setCheckout(overrides: Record<string, unknown> = {}) {
   Object.assign(checkoutState, {
-    step: 'delivery',
+    step: 'identification',
     delivery,
     updateDelivery: jest.fn(),
+    handleIdentificationSubmit: jest.fn(),
     handleDeliverySubmit: jest.fn(),
     acceptance,
     acceptanceError: null,
@@ -178,15 +180,15 @@ describe('checkout UI components', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
-  it('renders delivery fields and forwards edits and submit', () => {
+  it('renders identification fields and forwards edits and submit', () => {
     const onChange = jest.fn()
     const onSubmit = jest.fn()
-    render(<DeliveryStep delivery={delivery} onChange={onChange} onSubmit={onSubmit} />)
-    expect(screen.getByDisplayValue('Colombia')).toHaveAttribute('readonly')
+    render(<IdentificationStep delivery={delivery} onChange={onChange} onSubmit={onSubmit} />)
     expect(screen.getByLabelText(/Teléfono/)).toHaveAttribute('name', 'phone')
     expect(screen.getByLabelText(/Teléfono/)).toHaveAttribute('type', 'tel')
     expect(screen.getByLabelText('Número de documento')).toHaveAttribute('name', 'legalId')
     expect(screen.getByLabelText('Número de documento')).toHaveAttribute('type', 'text')
+    expect(screen.queryByDisplayValue('Colombia')).toBeNull()
     fireEvent.change(screen.getByLabelText('Nombre de quien recibe'), {
       target: { value: 'New recipient' },
     })
@@ -202,33 +204,33 @@ describe('checkout UI components', () => {
     fireEvent.change(screen.getByLabelText('Número de documento'), {
       target: { value: '900123456' },
     })
-    fireEvent.change(screen.getByLabelText('Departamento'), {
-      target: { value: 'Antioquia' },
-    })
-    fireEvent.change(screen.getByLabelText('Ciudad o municipio'), {
-      target: { value: 'Medellin' },
-    })
-    fireEvent.change(screen.getByLabelText('Código postal'), {
-      target: { value: '050001' },
-    })
-    fireEvent.change(screen.getByLabelText('Dirección'), {
-      target: { value: 'Carrera 1 # 2-3' },
-    })
-    fireEvent.change(screen.getByLabelText('Indicaciones adicionales (opcional)'), {
-      target: { value: 'Reception desk' },
-    })
     expect(onChange).toHaveBeenCalledWith('recipientName', 'New recipient')
     expect(onChange).toHaveBeenCalledWith('customerEmail', 'new@example.test')
     expect(onChange).toHaveBeenCalledWith('phone', '573001234567')
     expect(onChange).toHaveBeenCalledWith('legalIdType', 'NIT')
     expect(onChange).toHaveBeenCalledWith('legalId', '900123456')
-    expect(onChange).toHaveBeenCalledWith('department', 'Antioquia')
-    expect(onChange).toHaveBeenCalledWith('city', 'Medellin')
-    expect(onChange).toHaveBeenCalledWith('postalCode', '050001')
-    expect(onChange).toHaveBeenCalledWith('addressLine', 'Carrera 1 # 2-3')
-    expect(onChange).toHaveBeenCalledWith('deliveryInstructions', 'Reception desk')
-    fireEvent.submit(screen.getByRole('button', { name: 'Continuar al pago' }).closest('form')!)
+    fireEvent.submit(screen.getByRole('button', { name: 'Continuar a la entrega' }).closest('form')!)
     expect(onSubmit).toHaveBeenCalled()
+  })
+
+  it('renders delivery fields separately and supports returning to identification', () => {
+    const onChange = jest.fn()
+    const onSubmit = jest.fn()
+    const onBack = jest.fn()
+    render(<DeliveryStep delivery={delivery} onChange={onChange} onSubmit={onSubmit} onBack={onBack} />)
+    expect(screen.getByDisplayValue('Colombia')).toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Departamento')).toHaveValue('Cundinamarca')
+    expect(screen.getByLabelText('Dirección')).toHaveValue('Calle 1 # 2-3')
+    expect(screen.getByLabelText('Indicaciones adicionales (opcional)')).toHaveValue('Apt 5')
+    expect(screen.queryByLabelText('Número de documento')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Departamento'), {
+      target: { value: 'Antioquia' },
+    })
+    expect(onChange).toHaveBeenCalledWith('department', 'Antioquia')
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a identificación' }))
+    expect(onBack).toHaveBeenCalledTimes(1)
+    fireEvent.submit(screen.getByRole('button', { name: 'Continuar al pago' }).closest('form')!)
+    expect(onSubmit).toHaveBeenCalledTimes(1)
   })
 
   it('shows acceptance loading and error states before rendering payment fields', () => {
@@ -324,14 +326,19 @@ describe('checkout UI components', () => {
     const props = { items: cartItems, onClose, onPaymentApproved: jest.fn() }
     const { rerender, container } = render(<CheckoutSteps step="summary" />)
     expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Resumen')
-    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+    expect(screen.getAllByRole('listitem')).toHaveLength(5)
 
+    rerender(<CheckoutDialog {...props} />)
+    expect(screen.getByRole('heading', { name: 'Datos de identificación' })).toBeInTheDocument()
+    setCheckout({ step: 'delivery' })
     rerender(<CheckoutDialog {...props} />)
     expect(screen.getByRole('heading', { name: 'Información de entrega' })).toBeInTheDocument()
     fireEvent.click(container.firstChild!)
     expect(onClose).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar compra' }))
     expect(onClose).toHaveBeenCalledTimes(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a identificación' }))
+    expect(checkoutState.setStep).toHaveBeenCalledWith('identification')
 
     setCheckout({ step: 'payment' })
     rerender(<CheckoutDialog {...props} />)

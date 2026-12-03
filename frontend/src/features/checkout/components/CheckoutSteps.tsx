@@ -2,6 +2,7 @@ import { Icon } from '../../../shared/components/Icon'
 import type { CheckoutStep } from '../interfaces/checkout-ui.interface'
 
 const checkoutSteps: Array<{ id: CheckoutStep; label: string }> = [
+  { id: 'identification', label: 'Identificación' },
   { id: 'delivery', label: 'Entrega' },
   { id: 'payment', label: 'Pago' },
   { id: 'summary', label: 'Resumen' },
@@ -10,7 +11,7 @@ const checkoutSteps: Array<{ id: CheckoutStep; label: string }> = [
 
 export function CheckoutSteps({ step }: { step: CheckoutStep }) {
   return (
-    <ol aria-label="Pasos de compra" className="grid grid-cols-4 border-b border-line px-4 py-4 sm:px-8">
+    <ol aria-label="Pasos de compra" className="grid grid-cols-5 border-b border-line px-4 py-4 sm:px-8">
       {checkoutSteps.map(({ id, label }, index) => {
         const isCurrent = step === id
         const isComplete =

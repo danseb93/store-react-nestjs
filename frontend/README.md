@@ -65,7 +65,7 @@ Si el arreglo está vacío, se conserva la ilustración de reemplazo.
 ### Flujo completo
 
 1. Al abrir el checkout, el UI solicita `GET /api/v1/transactions/acceptance`. La respuesta incluye los enlaces para leer los documentos de Wompi y los tokens que luego acreditan la aceptación. El UI muestra los dos documentos y pide aceptarlos por separado.
-2. El cliente completa entrega y tarjeta. Al continuar, el backend calcula la cotización (`POST /api/v1/transactions/quote`) y el UI muestra el resumen.
+2. El cliente completa los pasos de identificación y entrega, y luego los datos de tarjeta. Al continuar, el backend calcula la cotización (`POST /api/v1/transactions/quote`) y el UI muestra el resumen.
 3. Al confirmar, el UI obtiene la **llave pública de cifrado para tokenización** desde `GET /api/v1/transactions/tokenization-key`. El navegador cifra PAN/CVC en un JWE con RSA-OAEP-256 y A256GCM.
 4. El navegador envía ese JWE —no PAN/CVC en texto claro— a `POST /api/v1/transactions/tokenize-card`. El backend lo reenvía a Wompi (`POST /tokens/cards`) sin descifrarlo, guardarlo ni registrarlo. Wompi responde con el token `tok_...`.
 5. El UI guarda/actualiza el perfil del cliente y envía el token, cuotas, dirección, consentimientos y productos a `POST /api/v1/transactions`.

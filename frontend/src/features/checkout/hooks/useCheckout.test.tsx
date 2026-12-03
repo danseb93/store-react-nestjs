@@ -131,6 +131,7 @@ function event() {
 
 function fillValidPayment() {
   act(() => {
+    getCheckout().handleIdentificationSubmit(event())
     getCheckout().handleDeliverySubmit(event())
     getCheckout().updatePayment('cardHolder', 'Test Buyer')
     getCheckout().updatePayment('cardNumber', '4111 1111 1111 1111')
@@ -160,9 +161,12 @@ describe('checkout behavior', () => {
     services.getTransaction.mockResolvedValue(transaction)
   })
 
-  it('moves from delivery to payment and requires both agreements and a valid card', async () => {
+  it('moves from identification through delivery to payment and validates card agreements', async () => {
     renderCheckout()
 
+    expect(screen.getByTestId('checkout-state')).toHaveTextContent('identification')
+    act(() => getCheckout().handleIdentificationSubmit(event()))
+    expect(screen.getByTestId('checkout-state')).toHaveTextContent('delivery')
     act(() => getCheckout().handleDeliverySubmit(event()))
     expect(screen.getByTestId('checkout-state')).toHaveTextContent('payment')
 
@@ -202,7 +206,7 @@ describe('checkout behavior', () => {
     expect(getCheckout().quote).toEqual(quote)
   })
 
-  it('saves recovery before presenting the pending transaction and approves successful payment', async () => {
+  it('clears saved recovery after presenting a final approved transaction', async () => {
     renderCheckout()
     fillValidPayment()
     await act(async () => getCheckout().handlePaymentSubmit(event()))
@@ -232,16 +236,8 @@ describe('checkout behavior', () => {
     expect(getCheckout().isFinal).toBe(true)
     expect(getCheckout().isPending).toBe(false)
     expect(onApproved).toHaveBeenCalledTimes(1)
-    expect(
-      JSON.parse(
-        window.localStorage.getItem('nube-market-checkout-recovery') ?? 'null',
-      ),
-    ).toEqual(
-      expect.objectContaining({
-        transactionId: expect.any(String),
-        idempotencyKey: expect.any(String),
-      }),
-    )
+    expect(store.getState().checkoutRecovery).toBeNull()
+    expect(window.localStorage.getItem('nube-market-checkout-recovery')).toBeNull()
   })
 
   it('keeps the payment step when tokenization fails before a transaction is sent', async () => {
@@ -321,5 +317,30 @@ describe('checkout behavior', () => {
       expect(getCheckout().transaction?.status).toBe('APPROVED')
     })
     expect(onApproved).toHaveBeenCalledTimes(1)
+    expect(store.getState().checkoutRecovery).toBeNull()
+    expect(window.localStorage.getItem('nube-market-checkout-recovery')).toBeNull()
+  })
+
+  it('clears saved recovery after presenting a final declined transaction', async () => {
+    store.dispatch(
+      saveCheckoutRecovery({
+        transactionId: 'transaction-1',
+        idempotencyKey: 'key-1',
+      }),
+    )
+    services.getTransaction.mockResolvedValue({
+      ...transaction,
+      status: 'DECLINED',
+      statusMessage: 'La firma es inválida',
+    })
+    renderCheckout()
+
+    await waitFor(() => {
+      expect(getCheckout().transaction?.status).toBe('DECLINED')
+    })
+
+    expect(getCheckout().isFinal).toBe(true)
+    expect(store.getState().checkoutRecovery).toBeNull()
+    expect(window.localStorage.getItem('nube-market-checkout-recovery')).toBeNull()
   })
 })

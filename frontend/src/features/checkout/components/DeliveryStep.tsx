@@ -1,9 +1,6 @@
-import { Icon } from '../../../shared/components/Icon'
 import type { DeliveryStepProps } from '../interfaces/checkout-ui.interface'
 
-const legalIdTypes = ['CC', 'CE', 'NIT', 'TI', 'PP'] as const
-
-export function DeliveryStep({ delivery, onChange, onSubmit }: DeliveryStepProps) {
+export function DeliveryStep({ delivery, onChange, onSubmit, onBack }: DeliveryStepProps) {
   return (
     <form className="space-y-5 p-5 sm:p-8" onSubmit={onSubmit}>
       <div>
@@ -14,35 +11,6 @@ export function DeliveryStep({ delivery, onChange, onSubmit }: DeliveryStepProps
         <label className="block text-sm font-semibold text-ink">
           País
           <input autoComplete="country-name" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none" readOnly value="Colombia" />
-        </label>
-        <label className="block text-sm font-semibold text-ink">
-          Nombre de quien recibe
-          <input autoComplete="name" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={120} minLength={2} onChange={(event) => onChange('recipientName', event.target.value)} required value={delivery.recipientName} />
-        </label>
-        <label className="block text-sm font-semibold text-ink">
-          Correo electrónico
-          <input autoComplete="email" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={254} onChange={(event) => onChange('customerEmail', event.target.value)} required type="email" value={delivery.customerEmail} />
-        </label>
-        <label className="block text-sm font-semibold text-ink">
-          Teléfono (incluye código de país)
-          <input autoComplete="tel" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={30} minLength={7} name="phone" onChange={(event) => onChange('phone', event.target.value)} placeholder="573109999999" required type="tel" value={delivery.phone} />
-        </label>
-        <label className="block text-sm font-semibold text-ink">
-          Tipo de documento
-          <select className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" onChange={(event) => {
-            const type = legalIdTypes.find((option) => option === event.target.value)
-            if (type) onChange('legalIdType', type)
-          }} required value={delivery.legalIdType}>
-            <option value="CC">Cédula de ciudadanía</option>
-            <option value="CE">Cédula de extranjería</option>
-            <option value="NIT">NIT</option>
-            <option value="TI">Tarjeta de identidad</option>
-            <option value="PP">Pasaporte</option>
-          </select>
-        </label>
-        <label className="block text-sm font-semibold text-ink">
-          Número de documento
-          <input autoComplete="off" className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={30} minLength={3} name="legalId" onChange={(event) => onChange('legalId', event.target.value)} required type="text" value={delivery.legalId} />
         </label>
         <label className="block text-sm font-semibold text-ink">
           Departamento
@@ -65,10 +33,10 @@ export function DeliveryStep({ delivery, onChange, onSubmit }: DeliveryStepProps
           <textarea autoComplete="off" className="mt-2 min-h-20 w-full resize-y rounded-xl border border-line bg-surface px-4 py-3 text-sm font-normal text-ink outline-none transition focus:border-brand" maxLength={500} onChange={(event) => onChange('deliveryInstructions', event.target.value)} value={delivery.deliveryInstructions} />
         </label>
       </div>
-      <button className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white transition hover:bg-brand-strong" type="submit">
-        Continuar al pago
-        <Icon className="size-4" name="chevron-right" />
-      </button>
+      <div className="flex flex-col-reverse gap-3 sm:flex-row">
+        <button className="rounded-xl border border-line px-5 py-3.5 text-sm font-bold text-ink transition hover:bg-surface-muted" onClick={onBack} type="button">Volver a identificación</button>
+        <button className="flex-1 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white transition hover:bg-brand-strong" type="submit">Continuar al pago</button>
+      </div>
     </form>
   )
 }
