@@ -4,6 +4,7 @@ export function getCardBrand(cardNumber: string): CardBrand {
   const digits = cardNumber.replace(/\D/g, '')
   if (!digits) return null
   if (digits.startsWith('4')) return 'visa'
+  if (digits === '5') return 'mastercard'
 
   const prefixTwo = Number(digits.slice(0, 2))
   const prefixFour = Number(digits.slice(0, 4))

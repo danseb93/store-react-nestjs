@@ -184,6 +184,10 @@ describe('checkout UI components', () => {
     const onSubmit = jest.fn()
     render(<DeliveryStep delivery={delivery} onChange={onChange} onSubmit={onSubmit} />)
     expect(screen.getByDisplayValue('Colombia')).toHaveAttribute('readonly')
+    expect(screen.getByLabelText(/Teléfono/)).toHaveAttribute('name', 'phone')
+    expect(screen.getByLabelText(/Teléfono/)).toHaveAttribute('type', 'tel')
+    expect(screen.getByLabelText('Número de documento')).toHaveAttribute('name', 'legalId')
+    expect(screen.getByLabelText('Número de documento')).toHaveAttribute('type', 'text')
     fireEvent.change(screen.getByLabelText('Nombre de quien recibe'), {
       target: { value: 'New recipient' },
     })
