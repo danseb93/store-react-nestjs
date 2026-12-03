@@ -16,6 +16,9 @@ import {
   CreateTransactionResponseDto,
   GetTransactionResponseDto,
   QuoteTransactionDto,
+  TokenizeCardDto,
+  TokenizedCardResponseDto,
+  TokenizationKeyResponseDto,
   TransactionDto,
 } from './dto/transaction.dto';
 import { TransactionService } from './services/transaction.service';
@@ -37,6 +40,41 @@ export class TransactionController {
       success: true,
       message: 'Wompi acceptance agreements retrieved successfully',
       data,
+    };
+  }
+
+  @Get('tokenization-key')
+  @ApiOperation({
+    summary: 'Fetch Wompi tokenization public key from the backend',
+  })
+  @ApiTransactionResponses('tokenization-key')
+  async getTokenizationKey(): Promise<TokenizationKeyResponseDto> {
+    const publicKey = await this.transactionService.getTokenizationPublicKey();
+    return {
+      statusCode: HttpStatus.OK,
+      success: true,
+      message: 'Wompi tokenization public key retrieved successfully',
+      data: { publicKey },
+    };
+  }
+
+  @Post('tokenize-card')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Forward a browser-encrypted card JWE to Wompi for tokenization',
+  })
+  @ApiTransactionResponses('tokenize-card')
+  async tokenizeCard(
+    @Body() dto: TokenizeCardDto,
+  ): Promise<TokenizedCardResponseDto> {
+    const token = await this.transactionService.tokenizeEncryptedCard(
+      dto.payload,
+    );
+    return {
+      statusCode: HttpStatus.OK,
+      success: true,
+      message: 'Card tokenized successfully',
+      data: { token },
     };
   }
 

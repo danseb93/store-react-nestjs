@@ -3,7 +3,6 @@ export const TRANSACTION_EXAMPLES = {
   acceptanceUrl: 'https://wompi.co/terms.pdf',
   personalDataAuthToken: 'eyJhbGciOiJIUzI1NiJ9.example-personal-data-token',
   personalDataAuthUrl: 'https://wompi.co/personal-data.pdf',
-  publicKey: 'pub_test_example',
   idempotencyKey: '2a0ed191-69da-4492-a3c1-c5c427918e60',
   userId: '550e8400-e29b-41d4-a716-446655440000',
   productId: '550e8400-e29b-41d4-a716-446655440001',

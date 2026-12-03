@@ -7,6 +7,9 @@ import {
   clearCheckoutRecovery,
   saveCheckoutRecovery,
 } from '../../../shared/store/checkoutRecoverySlice'
+import {
+  clearCheckoutDraft,
+} from '../../../shared/store/checkoutDraftSlice'
 import type {
   CheckoutQuote,
   Transaction,
@@ -19,7 +22,6 @@ const acceptance: WompiAcceptance = {
   acceptanceUrl: 'https://example.test/terms',
   personalDataAuthToken: 'personal-data-token',
   personalDataAuthUrl: 'https://example.test/privacy',
-  publicKey: 'pub_test_example',
 }
 
 const quote: CheckoutQuote = {
@@ -132,6 +134,7 @@ function event() {
 
 function fillValidPayment() {
   act(() => {
+    getCheckout().handleIdentificationSubmit(event())
     getCheckout().handleDeliverySubmit(event())
     getCheckout().updatePayment('cardHolder', 'Test Buyer')
     getCheckout().updatePayment('cardNumber', '4111 1111 1111 1111')
@@ -150,6 +153,7 @@ describe('checkout behavior', () => {
     acceptanceHook.error = null
     polling.error = null
     store.dispatch(clearCheckoutRecovery())
+    store.dispatch(clearCheckoutDraft())
     window.localStorage.clear()
     checkoutRef.current = null
     onClose = jest.fn()
@@ -161,9 +165,12 @@ describe('checkout behavior', () => {
     services.getTransaction.mockResolvedValue(transaction)
   })
 
-  it('moves from delivery to payment and requires both agreements and a valid card', async () => {
+  it('moves from identification through delivery to payment and validates card agreements', async () => {
     renderCheckout()
 
+    expect(screen.getByTestId('checkout-state')).toHaveTextContent('identification')
+    act(() => getCheckout().handleIdentificationSubmit(event()))
+    expect(screen.getByTestId('checkout-state')).toHaveTextContent('delivery')
     act(() => getCheckout().handleDeliverySubmit(event()))
     expect(screen.getByTestId('checkout-state')).toHaveTextContent('payment')
 
@@ -174,6 +181,14 @@ describe('checkout behavior', () => {
     act(() => {
       getCheckout().setAcceptedTerms(true)
       getCheckout().setAcceptedPersonalData(true)
+      getCheckout().updatePayment('cardHolder', '  ab  ')
+    })
+    await act(async () => getCheckout().handlePaymentSubmit(event()))
+    expect(getCheckout().formError).toBe('El nombre de la tarjeta es incorrecto.')
+    expect(services.getCheckoutQuote).not.toHaveBeenCalled()
+
+    act(() => {
+      getCheckout().updatePayment('cardHolder', 'Test Buyer')
       getCheckout().updatePayment('cardNumber', '4111')
     })
     await act(async () => getCheckout().handlePaymentSubmit(event()))
@@ -195,7 +210,29 @@ describe('checkout behavior', () => {
     expect(getCheckout().quote).toEqual(quote)
   })
 
-  it('saves recovery before presenting the pending transaction and approves successful payment', async () => {
+  it('persists delivery and non-sensitive checkout details without card credentials', () => {
+    renderCheckout()
+    act(() => {
+      getCheckout().updateDelivery('recipientName', 'Ada Buyer')
+      getCheckout().updateDelivery('customerEmail', 'ada@example.test')
+      getCheckout().updatePayment('cardHolder', 'Ada Buyer')
+      getCheckout().updatePayment('cardNumber', '4111111111111111')
+      getCheckout().updatePayment('cvc', '123')
+    })
+
+    const savedDraft = JSON.parse(
+      window.localStorage.getItem('nube-market-checkout-draft') ?? 'null',
+    )
+    expect(savedDraft.delivery.recipientName).toBe('Ada Buyer')
+    expect(savedDraft.delivery.customerEmail).toBe('ada@example.test')
+    expect(savedDraft).not.toHaveProperty('cardHolder')
+    expect(savedDraft).not.toHaveProperty('cardNumber')
+    expect(savedDraft).not.toHaveProperty('cvc')
+    expect(savedDraft).not.toHaveProperty('expirationMonth')
+    expect(getCheckout().form.cardNumber).toBe('4111111111111111')
+  })
+
+  it('clears saved recovery after presenting a final approved transaction', async () => {
     renderCheckout()
     fillValidPayment()
     await act(async () => getCheckout().handlePaymentSubmit(event()))
@@ -210,6 +247,9 @@ describe('checkout behavior', () => {
     expect(services.tokenizeCard).toHaveBeenCalledWith(
       expect.objectContaining({ number: '4111 1111 1111 1111', cvc: '123' }),
     )
+    expect(services.saveCheckoutUser.mock.invocationCallOrder[0]).toBeLessThan(
+      services.tokenizeCard.mock.invocationCallOrder[0],
+    )
     expect(services.createCardTransaction).toHaveBeenCalledWith(
       expect.objectContaining({
         expectedAmountInCents: quote.amountInCents,
@@ -222,16 +262,51 @@ describe('checkout behavior', () => {
     expect(getCheckout().isFinal).toBe(true)
     expect(getCheckout().isPending).toBe(false)
     expect(onApproved).toHaveBeenCalledTimes(1)
-    expect(
-      JSON.parse(
-        window.localStorage.getItem('nube-market-checkout-recovery') ?? 'null',
-      ),
-    ).toEqual(
-      expect.objectContaining({
-        transactionId: expect.any(String),
-        idempotencyKey: expect.any(String),
+    expect(store.getState().checkoutRecovery).toBeNull()
+    expect(window.localStorage.getItem('nube-market-checkout-recovery')).toBeNull()
+  })
+
+  it('shows payment progress immediately and validates after tokenization completes', async () => {
+    renderCheckout()
+    fillValidPayment()
+    await act(async () => getCheckout().handlePaymentSubmit(event()))
+
+    let resolveTokenization!: (token: string) => void
+    let resolveTransaction!: (result: Transaction) => void
+    services.tokenizeCard.mockReturnValue(
+      new Promise((resolve) => {
+        resolveTokenization = resolve
       }),
     )
+    services.createCardTransaction.mockReturnValue(
+      new Promise((resolve) => {
+        resolveTransaction = resolve
+      }),
+    )
+
+    let confirmation!: Promise<void>
+    act(() => {
+      confirmation = getCheckout().handleConfirmPayment()
+    })
+    expect(getCheckout().step).toBe('status')
+    expect(getCheckout().paymentProgress).toBe('processing')
+
+    await waitFor(() => expect(services.tokenizeCard).toHaveBeenCalled())
+    expect(getCheckout().paymentProgress).toBe('processing')
+
+    await act(async () => {
+      resolveTokenization('card-token')
+      await Promise.resolve()
+    })
+    await waitFor(() => expect(services.createCardTransaction).toHaveBeenCalled())
+    expect(getCheckout().paymentProgress).toBe('validating')
+
+    await act(async () => {
+      resolveTransaction(transaction)
+      await confirmation
+    })
+    expect(getCheckout().transaction).toEqual(transaction)
+    expect(getCheckout().paymentProgress).toBeNull()
   })
 
   it('keeps the payment step when tokenization fails before a transaction is sent', async () => {
@@ -311,5 +386,30 @@ describe('checkout behavior', () => {
       expect(getCheckout().transaction?.status).toBe('APPROVED')
     })
     expect(onApproved).toHaveBeenCalledTimes(1)
+    expect(store.getState().checkoutRecovery).toBeNull()
+    expect(window.localStorage.getItem('nube-market-checkout-recovery')).toBeNull()
+  })
+
+  it('clears saved recovery after presenting a final declined transaction', async () => {
+    store.dispatch(
+      saveCheckoutRecovery({
+        transactionId: 'transaction-1',
+        idempotencyKey: 'key-1',
+      }),
+    )
+    services.getTransaction.mockResolvedValue({
+      ...transaction,
+      status: 'DECLINED',
+      statusMessage: 'La firma es inválida',
+    })
+    renderCheckout()
+
+    await waitFor(() => {
+      expect(getCheckout().transaction?.status).toBe('DECLINED')
+    })
+
+    expect(getCheckout().isFinal).toBe(true)
+    expect(store.getState().checkoutRecovery).toBeNull()
+    expect(window.localStorage.getItem('nube-market-checkout-recovery')).toBeNull()
   })
 })

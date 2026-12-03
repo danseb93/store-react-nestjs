@@ -72,9 +72,6 @@ export function CartDialog({
                   {formatPrice(total)}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-muted">
-                El total final se calcula en el servidor antes del cobro.
-              </p>
               <button
                 className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white transition hover:bg-brand-strong"
                 onClick={onCheckout}

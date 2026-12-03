@@ -93,6 +93,16 @@ export class TransactionService {
     return this.wompiGateway.getAcceptanceTerms();
   }
 
+  getTokenizationPublicKey() {
+    this.logger.log('Getting Wompi tokenization public key');
+    return this.wompiGateway.getTokenizationPublicKey();
+  }
+
+  tokenizeEncryptedCard(payload: string) {
+    this.logger.log('Tokenizing encrypted card payload with Wompi');
+    return this.wompiGateway.tokenizeEncryptedCard(payload);
+  }
+
   async quote(dto: QuoteTransactionDto): Promise<CheckoutQuote> {
     const items = this.normalizeItems(dto.items);
     const products = await this.transactionRepository.findCheckoutProducts(

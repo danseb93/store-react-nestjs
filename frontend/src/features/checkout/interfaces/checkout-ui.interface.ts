@@ -8,7 +8,14 @@ import type {
 } from '../types/checkout.types'
 import type { CardBrand } from '../utils/cardValidation'
 
-export type CheckoutStep = 'delivery' | 'payment' | 'summary' | 'status'
+export type CheckoutStep =
+  | 'identification'
+  | 'delivery'
+  | 'payment'
+  | 'summary'
+  | 'status'
+
+export type PaymentProgress = 'processing' | 'validating' | null
 
 export interface CheckoutDialogProps {
   items: CartItem[]
@@ -37,13 +44,17 @@ export interface PaymentForm {
   installments: string
 }
 
-export interface DeliveryStepProps {
+export interface IdentificationStepProps {
   delivery: DeliveryForm
   onChange: <Key extends keyof DeliveryForm>(
     key: Key,
     value: DeliveryForm[Key],
   ) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
+}
+
+export interface DeliveryStepProps extends IdentificationStepProps {
+  onBack: () => void
 }
 
 export interface PaymentStepProps {

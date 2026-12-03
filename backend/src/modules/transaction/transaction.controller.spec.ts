@@ -41,6 +41,8 @@ const createRequest: CreateTransactionDto = {
 describe('TransactionController', () => {
   const service = {
     getAcceptanceTerms: jest.fn().mockResolvedValue({ acceptanceToken: 'token' }),
+    getTokenizationPublicKey: jest.fn().mockResolvedValue('wompi-encryption-key'),
+    tokenizeEncryptedCard: jest.fn().mockResolvedValue('tok_test_123'),
     quote: jest.fn().mockResolvedValue({ amountInCents: 5000 }),
     create: jest.fn().mockResolvedValue(transaction as Transaction),
     findById: jest.fn().mockResolvedValue(transaction as Transaction),
@@ -60,6 +62,7 @@ describe('TransactionController', () => {
       success: true,
       data: { acceptanceToken: 'token' },
     });
+    expect(acceptance.data).not.toHaveProperty('publicKey');
 
     const quote = await controller.quote({ items: [] });
     expect(quote).toMatchObject({
@@ -68,6 +71,26 @@ describe('TransactionController', () => {
       data: { amountInCents: 5000 },
     });
     expect(service.quote.mock.calls[0]?.[0]).toEqual({ items: [] });
+  });
+
+  it('returns the tokenization key fetched through the backend', async () => {
+    await expect(controller.getTokenizationKey()).resolves.toMatchObject({
+      statusCode: 200,
+      success: true,
+      data: { publicKey: 'wompi-encryption-key' },
+    });
+    expect(service.getTokenizationPublicKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('forwards only the encrypted card payload to Wompi tokenization', async () => {
+    await expect(
+      controller.tokenizeCard({ payload: 'a.b.c.d.e' }),
+    ).resolves.toMatchObject({
+      statusCode: 200,
+      success: true,
+      data: { token: 'tok_test_123' },
+    });
+    expect(service.tokenizeEncryptedCard).toHaveBeenCalledWith('a.b.c.d.e');
   });
 
   it('returns normalized transaction responses for create and status lookup', async () => {

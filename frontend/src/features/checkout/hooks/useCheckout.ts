@@ -6,7 +6,12 @@ import {
   saveCheckoutUser,
   tokenizeCard,
 } from '../services/checkout.service'
-import { getCardBrand, isValidCardNumber, isValidExpiry } from '../utils/cardValidation'
+import {
+  getCardBrand,
+  isValidCardHolder,
+  isValidCardNumber,
+  isValidExpiry,
+} from '../utils/cardValidation'
 import type {
   CardDetails,
   CartItem,
@@ -16,6 +21,7 @@ import type {
 import type {
   CheckoutStep,
   DeliveryForm,
+  PaymentProgress,
   PaymentForm,
 } from '../interfaces/checkout-ui.interface'
 import { useCheckoutAcceptance } from './useCheckoutAcceptance'
@@ -25,6 +31,10 @@ import {
   clearCheckoutRecovery,
   saveCheckoutRecovery,
 } from '../../../shared/store/checkoutRecoverySlice'
+import {
+  clearCheckoutDraft,
+  patchCheckoutDraft,
+} from '../../../shared/store/checkoutDraftSlice'
 import { useAppDispatch, useAppSelector } from '../../../shared/store/hooks'
 
 export const EMPTY_DELIVERY: DeliveryForm = {
@@ -65,20 +75,31 @@ export function useCheckout(
 ) {
   const dispatch = useAppDispatch()
   const recovery = useAppSelector((state) => state.checkoutRecovery)
+  const checkoutDraft = useAppSelector((state) => state.checkoutDraft)
   const recoveryTransactionId = recovery?.transactionId
   const recoveryIdempotencyKey = recovery?.idempotencyKey
   const [step, setStep] = useState<CheckoutStep>(
-    recovery ? 'status' : 'delivery',
+    recovery ? 'status' : 'identification',
   )
-  const [delivery, setDelivery] = useState<DeliveryForm>(EMPTY_DELIVERY)
-  const [form, setForm] = useState<PaymentForm>(EMPTY_PAYMENT)
+  const [delivery, setDelivery] = useState<DeliveryForm>(
+    () => checkoutDraft?.delivery ?? EMPTY_DELIVERY,
+  )
+  const [form, setForm] = useState<PaymentForm>(() => ({
+    ...EMPTY_PAYMENT,
+    installments: checkoutDraft?.installments ?? '1',
+  }))
   const acceptanceState = useCheckoutAcceptance()
-  const [acceptedTerms, setAcceptedTerms] = useState(false)
-  const [acceptedPersonalData, setAcceptedPersonalData] = useState(false)
+  const [acceptedTerms, setAcceptedTermsState] = useState(
+    () => checkoutDraft?.acceptedTerms ?? false,
+  )
+  const [acceptedPersonalData, setAcceptedPersonalDataState] = useState(
+    () => checkoutDraft?.acceptedPersonalData ?? false,
+  )
   const [transaction, setTransaction] = useState<Transaction | null>(null)
   const [quote, setQuote] = useState<CheckoutQuote | null>(null)
   const [isLoadingQuote, setIsLoadingQuote] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [paymentProgress, setPaymentProgress] = useState<PaymentProgress>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [recoveryError, setRecoveryError] = useState<string | null>(null)
   const [isRecovering, setIsRecovering] = useState(Boolean(recovery))
@@ -89,6 +110,12 @@ export function useCheckout(
   )
   const polling = useCheckoutPolling(transaction, setTransaction, onPaymentApproved)
   const acceptance = acceptanceState.acceptance
+
+  useEffect(() => {
+    if (transaction && FINAL_STATUSES.has(transaction.status)) {
+      dispatch(clearCheckoutRecovery())
+    }
+  }, [dispatch, transaction])
 
   useEffect(() => {
     if (
@@ -143,10 +170,30 @@ export function useCheckout(
 
   function updateDelivery<Key extends keyof DeliveryForm>(key: Key, value: DeliveryForm[Key]) {
     setDelivery((current) => ({ ...current, [key]: value }))
+    dispatch(patchCheckoutDraft({ delivery: { [key]: value } }))
   }
 
   function updatePayment<Key extends keyof PaymentForm>(key: Key, value: PaymentForm[Key]) {
     setForm((current) => ({ ...current, [key]: value }))
+    if (key === 'installments') {
+      dispatch(patchCheckoutDraft({ [key]: value }))
+    }
+  }
+
+  function setAcceptedTerms(value: boolean) {
+    setAcceptedTermsState(value)
+    dispatch(patchCheckoutDraft({ acceptedTerms: value }))
+  }
+
+  function setAcceptedPersonalData(value: boolean) {
+    setAcceptedPersonalDataState(value)
+    dispatch(patchCheckoutDraft({ acceptedPersonalData: value }))
+  }
+
+  function handleIdentificationSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFormError(null)
+    setStep('delivery')
   }
 
   function handleDeliverySubmit(event: FormEvent<HTMLFormElement>) {
@@ -160,6 +207,7 @@ export function useCheckout(
     setFormError(null)
     if (!acceptance) return setFormError('No están disponibles los datos de aceptación de Wompi.')
     if (!acceptedTerms || !acceptedPersonalData) return setFormError('Debes aceptar ambos documentos para continuar.')
+    if (!isValidCardHolder(form.cardHolder)) return setFormError('El nombre de la tarjeta es incorrecto.')
     if (!isValidCardNumber(form.cardNumber)) return setFormError('Ingresa un número de tarjeta válido.')
     if (!isValidExpiry(form.expirationMonth, form.expirationYear)) return setFormError('La fecha de vencimiento no es válida o ya expiró.')
     if (!/^\d{3,4}$/.test(form.cvc)) return setFormError('Ingresa un código de seguridad válido.')
@@ -189,8 +237,14 @@ export function useCheckout(
       setFormError('No está disponible la cotización actual de la compra.')
       return
     }
+    if (!isValidCardHolder(form.cardHolder)) {
+      setFormError('El nombre de la tarjeta es incorrecto.')
+      return
+    }
     setFormError(null)
     setIsSubmitting(true)
+    setPaymentProgress('processing')
+    setStep('status')
     const card: CardDetails = {
       number: form.cardNumber,
       cvc: form.cvc,
@@ -200,8 +254,6 @@ export function useCheckout(
     }
     let transactionRequestStarted = false
     try {
-      const cardToken = await tokenizeCard(card)
-      setForm(EMPTY_PAYMENT)
       const userId = await saveCheckoutUser({
         fullName: delivery.recipientName.trim(),
         email: delivery.customerEmail.trim(),
@@ -209,6 +261,10 @@ export function useCheckout(
         legalId: delivery.legalId.trim(),
         legalIdType: delivery.legalIdType,
       })
+      const cardToken = await tokenizeCard(card)
+      setPaymentProgress('validating')
+      setForm(EMPTY_PAYMENT)
+      dispatch(patchCheckoutDraft({ installments: '1' }))
       transactionRequestStarted = true
       dispatch(
         saveCheckoutRecovery({
@@ -237,6 +293,7 @@ export function useCheckout(
         acceptedPersonalData: true,
       })
       setTransaction(created)
+      setPaymentProgress(null)
       setStep('status')
       if (created.status === 'APPROVED') onPaymentApproved()
     } catch (error: unknown) {
@@ -256,6 +313,7 @@ export function useCheckout(
         }
       } else {
         setFormError(getCheckoutErrorMessage(error))
+        setPaymentProgress(null)
         setStep('payment')
       }
     } finally {
@@ -273,12 +331,14 @@ export function useCheckout(
     setTransaction(null)
     setRecoveryError(null)
     setIsRecovering(false)
+    setPaymentProgress(null)
     setIdempotencyKey(recovery?.idempotencyKey ?? idempotencyKey)
-    setStep('delivery')
+    setStep('identification')
   }
 
   function finishCheckout() {
     dispatch(clearCheckoutRecovery())
+    dispatch(clearCheckoutDraft())
   }
 
   const isPending =
@@ -291,13 +351,14 @@ export function useCheckout(
     acceptanceError: acceptanceState.error,
     acceptedTerms, setAcceptedTerms,
     acceptedPersonalData, setAcceptedPersonalData, transaction, isSubmitting,
+    paymentProgress,
     formError, setFormError,
     pollError: polling.error,
     retryPolling: polling.retry,
     recoveryError, isRecovering, retryRecovery, restartCheckout,
     finishCheckout,
     quote, isLoadingQuote, isPending, isFinal, cardBrand: getCardBrand(form.cardNumber),
-    updateDelivery, updatePayment, handleDeliverySubmit, handlePaymentSubmit,
+    updateDelivery, updatePayment, handleIdentificationSubmit, handleDeliverySubmit, handlePaymentSubmit,
     handleConfirmPayment, reloadAcceptance: acceptanceState.reload,
   }
 }

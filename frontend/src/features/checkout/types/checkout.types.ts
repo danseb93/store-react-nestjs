@@ -63,7 +63,6 @@ export interface WompiAcceptance {
   acceptanceUrl: string
   personalDataAuthToken: string
   personalDataAuthUrl: string
-  publicKey: string
 }
 
 export interface Transaction {

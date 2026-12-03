@@ -24,7 +24,7 @@ Backend de la tienda desarrollado con NestJS y TypeScript. Expone CRUD de produc
 - La cotización, el IVA (19 %) y el envío nacional se calculan en el servidor; cada intento reserva inventario antes de llamar a Wompi.
 - Los artículos y sus precios se guardan como instantánea; una entrega se genera solo después de la aprobación del pago.
 - Los datos de identificación y contacto del comprador se envían a Wompi y se conservan en `Transaction.customer_data`; no se almacenan datos de tarjeta ni su token.
-- La tokenización de tarjeta debe ocurrir directamente entre el navegador y Wompi; la API no recibe ni persiste PAN/CVC.
+- La tarjeta se cifra en el navegador como JWE; la API recibe el JWE de forma transitoria y lo reenvía a Wompi sin descifrarlo, guardarlo ni registrarlo. PAN/CVC en texto claro no deben llegar a esta API.
 - No hay migraciones versionadas en `prisma/`; el esquema se sincroniza localmente con `prisma db push`.
 
 ## Endpoints
@@ -46,6 +46,8 @@ Backend de la tienda desarrollado con NestJS y TypeScript. Expone CRUD de produc
 | `PATCH` | `/api/v1/users/:id` | Actualizar parcialmente el perfil |
 | `DELETE` | `/api/v1/users/:id` | Eliminar perfil; conserva instantáneas de transacciones y desvincula `userId` |
 | `GET` | `/api/v1/transactions/acceptance` | Obtener contratos, enlaces, tokens vigentes y llave pública Wompi |
+| `GET` | `/api/v1/transactions/tokenization-key` | Obtener desde el backend la llave pública de cifrado de tokenización |
+| `POST` | `/api/v1/transactions/tokenize-card` | Reenviar a Wompi un JWE cifrado en el navegador y obtener el token |
 | `POST` | `/api/v1/transactions/quote` | Cotizar artículos, IVA y envío nacional con precios y stock actuales |
 | `POST` | `/api/v1/transactions` | Crear transacción de tarjeta; responde `202 Accepted` y `PENDING` |
 | `GET` | `/api/v1/transactions/:id` | Consultar desde el backend el estado actualizado y el `userId` asociado |
@@ -189,16 +191,20 @@ Configura las credenciales de Wompi en `backend/.env` con llaves del entorno de 
 
 ## Flujo de pago con tarjeta
 
-1. El UI solicita `GET /api/v1/transactions/acceptance`. La respuesta contiene los dos contratos de Wompi (enlaces y tokens) y la llave pública del comercio.
+1. Al abrir el checkout, el UI solicita `GET /api/v1/transactions/acceptance`. El backend consulta los datos del comercio en Wompi usando `WOMPI_PUBLIC_KEY` internamente y devuelve los enlaces a los términos y a la autorización de datos personales junto con sus tokens de aceptación; la llave del comercio no se expone al frontend. Los enlaces son para leer los documentos; los tokens se envían después al crear el cobro.
 2. El UI muestra ambos enlaces y requiere aceptación explícita e independiente de los dos documentos.
-3. Antes de pagar, busca el perfil con `GET /api/v1/users/by-email`; lo crea con `POST /api/v1/users` o lo actualiza con `PATCH /api/v1/users/:id`. El correo se normaliza en minúsculas.
-4. El UI tokeniza la tarjeta directamente con Wompi usando la llave pública y el flujo JWE de Wompi (`GET /tokens/keys/tokenization` y `POST /tokens/cards`). PAN y CVC no deben enviarse a esta API, guardarse, registrarse en logs ni incluirse en analítica. El UI conserva únicamente el token de tarjeta para la solicitud de pago.
-5. Antes de mostrar el resumen, el UI envía los IDs/cantidades a `POST /api/v1/transactions/quote`. El backend devuelve el subtotal, el IVA (19 %), el envío nacional y el total exacto, todos en centavos; el UI muestra los valores del servidor.
-6. El UI envía `POST /api/v1/transactions` con `userId`, total cotizado, token de tarjeta, cuotas, IDs/cantidades, dirección de envío, tokens de aceptación y confirmaciones. El backend obtiene los datos actuales del perfil, vuelve a calcular el total y rechaza la solicitud si la cotización cambió.
+3. Antes de mostrar el resumen, el UI envía los IDs/cantidades a `POST /api/v1/transactions/quote`. El backend devuelve el subtotal, el IVA (19 %), el envío nacional y el total exacto, todos en centavos; esto solo cotiza, todavía no cobra.
+4. Cuando el cliente confirma el resumen, el UI obtiene del backend la llave JWE de Wompi (`GET /api/v1/transactions/tokenization-key`), cifra la tarjeta en el navegador y envía únicamente ese JWE a `POST /api/v1/transactions/tokenize-card`. El backend lo reenvía a Wompi (`POST /tokens/cards`) sin descifrarlo, guardarlo ni registrarlo; la llave de autorización es la pública del comercio. El nombre de tarjeta debe tener al menos 5 caracteres después de quitar espacios; el frontend lo valida antes de continuar. PAN/CVC en texto claro no deben enviarse a esta API, guardarse, registrarse en logs ni incluirse en analítica. Wompi responde con `tok_...`; tokenizar todavía no cobra.
+5. Después, el UI busca el perfil con `GET /api/v1/users/by-email`; lo crea con `POST /api/v1/users` o lo actualiza con `PATCH /api/v1/users/:id`. El correo se normaliza en minúsculas.
+6. El UI envía `POST /api/v1/transactions` con `userId`, total cotizado, token de tarjeta, cuotas, IDs/cantidades, dirección de envío, tokens de aceptación y confirmaciones. Este es el paso que solicita el cobro. El backend obtiene los datos actuales del perfil, vuelve a calcular el total y rechaza la solicitud si la cotización cambió.
 7. El backend persiste el intento `PENDING`, reserva cantidades con actualizaciones condicionales atómicas y guarda instantáneas de usuario, dirección, artículos y precios antes de contactar a Wompi. La llave de idempotencia identifica al intento y se reutiliza sin iniciar un segundo cobro en reintentos.
 8. El UI consulta `GET /api/v1/transactions/:id`, que reconcilia el estado con Wompi por ID o referencia. Al aprobarse, se crea la entrega; al rechazarse, anularse o expirar, se libera la reserva de inventario. No se debe consultar Wompi directamente desde el navegador.
 
 El contrato de `/api/v1/transactions` es propio de la tienda y no es una copia del contrato de Wompi: `userId` identifica el perfil; `items` permite calcular el importe con precios confiables de Prisma; `expectedAmountInCents` debe coincidir con la cotización; `cardToken` e `installments` se convierten en `payment_method`; y la dirección camelCase se transforma a `shipping_address` con nombres snake_case de Wompi. El país se fija en `CO` y las indicaciones opcionales se envían como `address_line_2`. Los datos personales se leen del usuario y se copian a la transacción como instantánea; una actualización posterior del perfil no altera compras previas. Los tokens `acceptanceToken` y `acceptPersonalAuth` se envían a Wompi como `acceptance_token` y `accept_personal_auth`; `acceptedTerms` y `acceptedPersonalData` solo prueban que el usuario marcó ambas casillas y no se reenvían. La API propia responde un DTO normalizado dentro de `{ success, data }`, no la respuesta cruda de Wompi.
+
+`GET /api/v1/transactions/tokenization-key` consulta desde el servidor la llave pública de cifrado de `/tokens/keys/tokenization`. `POST /api/v1/transactions/tokenize-card` recibe solo un JWE compacto validado y lo reenvía a Wompi; no recibe PAN/CVC en claro ni persiste el payload.
+
+Para una explicación visual de la diferencia entre llave pública del comercio, llave PEM de tokenización, JWE, token `tok_...` y transacción, consulta los diagramas de [Pago con tarjeta en el README del frontend](../frontend/README.md#pago-con-tarjeta).
 
 Ejemplo de creación o actualización del perfil en `POST /api/v1/users`:
 
@@ -243,7 +249,7 @@ El `userId` del ejemplo debe reemplazarse por el ID devuelto al crear/buscar al 
 
 ### Alcance PCI DSS
 
-Esta integración evita que el backend reciba PAN/CVC, pero por sí sola **no certifica ni garantiza cumplimiento PCI DSS 4.0.1**. La tokenización directa desde una página propia puede mantener componentes del frontend dentro del alcance PCI. La clasificación SAQ aplicable, la seguridad de entrega de scripts, TLS, gestión de vulnerabilidades, controles operativos, monitoreo y validación deben revisarse con el adquirente/QSA y las obligaciones vigentes de Wompi. Si se busca reducir más el alcance, evalúa un checkout alojado por Wompi. No procesa datos reales de tarjeta en desarrollo.
+Esta integración evita que el backend reciba PAN/CVC en claro, pero procesa transitoriamente un JWE que contiene los datos cifrados y por sí sola **no certifica ni garantiza cumplimiento PCI DSS 4.0.1 ni determina el alcance aplicable**. La clasificación SAQ, la seguridad de entrega de scripts, TLS, gestión de vulnerabilidades, controles operativos, monitoreo y validación deben revisarse con el adquirente/QSA y Wompi. Si se busca reducir más el alcance, evalúa un checkout alojado por Wompi. No procesa datos reales de tarjeta en desarrollo.
 
 ## Comandos
 

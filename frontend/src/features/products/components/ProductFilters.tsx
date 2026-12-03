@@ -1,6 +1,7 @@
 import { Icon } from '../../../shared/components/Icon'
 import type { ProductFiltersProps } from '../interfaces/product-ui.interface'
 import { useProductFilters } from '../hooks/useProductFilters'
+import { formatPriceInput } from '../utils/formatPrice'
 
 export function ProductFilters({
   onApply,
@@ -45,10 +46,10 @@ export function ProductFilters({
           <span className="sr-only">Precio mínimo</span>
           <input
             className="h-12 w-full rounded-2xl border border-line bg-canvas px-4 text-sm text-ink placeholder:text-subtle transition focus:border-brand focus:bg-surface"
-            min="0"
-            onChange={(event) => filters.setMinPrice(event.target.value)}
+            inputMode="numeric"
+            onChange={(event) => filters.setMinPrice(formatPriceInput(event.target.value))}
             placeholder="Desde $"
-            type="number"
+            type="text"
             value={filters.minPrice}
           />
         </label>
@@ -56,10 +57,10 @@ export function ProductFilters({
           <span className="sr-only">Precio máximo</span>
           <input
             className="h-12 w-full rounded-2xl border border-line bg-canvas px-4 text-sm text-ink placeholder:text-subtle transition focus:border-brand focus:bg-surface"
-            min="0"
-            onChange={(event) => filters.setMaxPrice(event.target.value)}
+            inputMode="numeric"
+            onChange={(event) => filters.setMaxPrice(formatPriceInput(event.target.value))}
             placeholder="Hasta $"
-            type="number"
+            type="text"
             value={filters.maxPrice}
           />
         </label>

@@ -50,6 +50,18 @@ export class QuoteTransactionDto {
   items: TransactionItemDto[];
 }
 
+export class TokenizeCardDto {
+  @ApiProperty({
+    description: 'Compact JWE encrypted in the browser with the Wompi public key',
+    maxLength: 10000,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(10000)
+  @Matches(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/)
+  payload: string;
+}
+
 export class ShippingAddressDto {
   @ApiProperty({
     description: 'ISO 3166-1 alpha-2 country code',
@@ -310,13 +322,6 @@ export class AcceptanceTermsDto {
 
   @ApiProperty({ example: TRANSACTION_EXAMPLES.personalDataAuthUrl })
   personalDataAuthUrl: string;
-
-  @ApiProperty({
-    description:
-      'Public merchant key used by the browser for Wompi card tokenization',
-    example: TRANSACTION_EXAMPLES.publicKey,
-  })
-  publicKey: string;
 }
 
 export class CreateTransactionResponseDto extends ResponseWrapperDto<TransactionDto> {
@@ -337,4 +342,26 @@ export class GetTransactionResponseDto extends ResponseWrapperDto<TransactionDto
 export class AcceptanceTermsResponseDto extends ResponseWrapperDto<AcceptanceTermsDto> {
   @ApiProperty({ type: AcceptanceTermsDto })
   declare data: AcceptanceTermsDto;
+}
+
+export class TokenizationKeyDto {
+  @ApiProperty({
+    description: 'Wompi public encryption key used to create the card JWE',
+  })
+  publicKey: string;
+}
+
+export class TokenizationKeyResponseDto extends ResponseWrapperDto<TokenizationKeyDto> {
+  @ApiProperty({ type: TokenizationKeyDto })
+  declare data: TokenizationKeyDto;
+}
+
+export class TokenizedCardDto {
+  @ApiProperty({ description: 'Wompi token for the encrypted card' })
+  token: string;
+}
+
+export class TokenizedCardResponseDto extends ResponseWrapperDto<TokenizedCardDto> {
+  @ApiProperty({ type: TokenizedCardDto })
+  declare data: TokenizedCardDto;
 }

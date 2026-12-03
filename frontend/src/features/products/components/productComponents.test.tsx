@@ -128,17 +128,17 @@ describe('product catalog components', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar productos' }), {
       target: { value: '  mug ' },
     })
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Precio mínimo' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Precio mínimo' }), {
       target: { value: '30' },
     })
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Precio máximo' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Precio máximo' }), {
       target: { value: '10' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
     expect(screen.getByRole('alert')).toHaveTextContent('no puede superar')
     expect(onApply).not.toHaveBeenCalled()
 
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Precio máximo' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Precio máximo' }), {
       target: { value: '50' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
