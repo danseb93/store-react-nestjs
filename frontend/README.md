@@ -136,7 +136,7 @@ npm run test:cov -- --runInBand
 Jest exige al menos 80 % global en statements, branches, functions y lines.
 El umbral se calcula sobre la aplicación completa, no sobre un subconjunto.
 
-Resultado verificado: **58 pruebas en 17 suites; statements 93,01 %, branches
-91,31 %, functions 92,79 % y lines 95,22 %**. Para reproducirlo, ejecuta
+Resultado verificado: **63 pruebas en 17 suites; statements 92,43 %, branches
+92,05 %, functions 92,91 % y lines 94,61 %**. Para reproducirlo, ejecuta
 `npm run test:cov -- --runInBand` desde `frontend/`; Jest falla si se incumple
 cualquiera de los umbrales.
