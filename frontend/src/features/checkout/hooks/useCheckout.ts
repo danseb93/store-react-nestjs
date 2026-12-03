@@ -6,7 +6,12 @@ import {
   saveCheckoutUser,
   tokenizeCard,
 } from '../services/checkout.service'
-import { getCardBrand, isValidCardNumber, isValidExpiry } from '../utils/cardValidation'
+import {
+  getCardBrand,
+  isValidCardHolder,
+  isValidCardNumber,
+  isValidExpiry,
+} from '../utils/cardValidation'
 import type {
   CardDetails,
   CartItem,
@@ -160,6 +165,7 @@ export function useCheckout(
     setFormError(null)
     if (!acceptance) return setFormError('No están disponibles los datos de aceptación de Wompi.')
     if (!acceptedTerms || !acceptedPersonalData) return setFormError('Debes aceptar ambos documentos para continuar.')
+    if (!isValidCardHolder(form.cardHolder)) return setFormError('El nombre en la tarjeta debe tener al menos 5 caracteres.')
     if (!isValidCardNumber(form.cardNumber)) return setFormError('Ingresa un número de tarjeta válido.')
     if (!isValidExpiry(form.expirationMonth, form.expirationYear)) return setFormError('La fecha de vencimiento no es válida o ya expiró.')
     if (!/^\d{3,4}$/.test(form.cvc)) return setFormError('Ingresa un código de seguridad válido.')
@@ -187,6 +193,10 @@ export function useCheckout(
     }
     if (!quote) {
       setFormError('No está disponible la cotización actual de la compra.')
+      return
+    }
+    if (!isValidCardHolder(form.cardHolder)) {
+      setFormError('El nombre en la tarjeta debe tener al menos 5 caracteres.')
       return
     }
     setFormError(null)

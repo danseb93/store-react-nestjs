@@ -38,13 +38,6 @@ class EncryptJWTMock {
 }
 const importSPKI = jest.fn<(...args: unknown[]) => Promise<unknown>>()
 await jest.unstable_mockModule('jose', () => ({ EncryptJWT: EncryptJWTMock, importSPKI }))
-await jest.unstable_mockModule('../config/checkout.config', () => ({
-  checkoutConfig: {
-    wompiApiUrl: 'https://sandbox.wompi.co/v1',
-    wompiPublicKey: 'pub_test_example',
-  },
-}))
-
 const {
   createCardTransaction,
   getCheckoutQuote,
@@ -59,7 +52,6 @@ const acceptance: WompiAcceptance = {
   acceptanceUrl: 'https://example.test/terms',
   personalDataAuthToken: 'personal-data-token',
   personalDataAuthUrl: 'https://example.test/privacy',
-  publicKey: 'pub_test_example',
 }
 const transaction: Transaction = {
   id: 'txn-1',
@@ -158,7 +150,7 @@ describe('checkout API service', () => {
     )
   })
 
-  it('validates Wompi acceptance configuration returned by the API', async () => {
+  it('loads Wompi acceptance terms from the API', async () => {
     const signal = new AbortController().signal
     apiGet.mockResolvedValueOnce({ success: true, data: acceptance })
     await expect(getWompiAcceptance(signal)).resolves.toEqual(acceptance)
@@ -167,13 +159,6 @@ describe('checkout API service', () => {
     apiGet.mockResolvedValueOnce({ success: false, data: null })
     await expect(getWompiAcceptance(signal)).rejects.toThrow(
       'La API no devolvió la configuración de aceptación de Wompi.',
-    )
-    apiGet.mockResolvedValueOnce({
-      success: true,
-      data: { ...acceptance, publicKey: 'different-key' },
-    })
-    await expect(getWompiAcceptance(signal)).rejects.toThrow(
-      'VITE_WOMPI_PUBLIC_KEY no coincide',
     )
   })
 

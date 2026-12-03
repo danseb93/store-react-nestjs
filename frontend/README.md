@@ -15,11 +15,9 @@ Configura las variables locales en `.env` (puedes partir de `.env.example`):
 
 ```env
 VITE_API_URL=http://localhost:3000/api/v1
-VITE_WOMPI_PUBLIC_KEY=pub_test_...
 ```
 
-La llave pública debe coincidir con `WOMPI_PUBLIC_KEY` del backend. La API del
-backend elige el ambiente de Wompi mediante `WOMPI_API_BASE_URL`. Vite carga
+El backend configura las credenciales y el ambiente de Wompi. Vite carga
 `.env` al iniciar; reinicia `npm run dev` después de modificarlo. También
 puedes validar el código con `npm run lint` y crear la versión de producción
 con `npm run build`.
@@ -62,19 +60,61 @@ Si el arreglo está vacío, se conserva la ilustración de reemplazo.
 
 ## Pago con tarjeta
 
-El catálogo permite agregar productos al carrito y pagar con tarjeta usando Wompi:
+**Tokenizar una tarjeta no es cobrarla.** La tokenización cambia los datos de tarjeta por un identificador `tok_...`; después, el backend usa ese token al crear una transacción, que es el paso que solicita el pago a Wompi.
 
-1. El checkout recopila primero los datos de entrega (nombre, teléfono con código de país, dirección, ciudad, departamento y código postal; el país es Colombia), después los datos de pago, muestra el resumen y finalmente el estado de la transacción. La dirección se guarda con la transacción; el carrito se conserva en el navegador.
-2. El checkout obtiene desde la API los enlaces y tokens vigentes de aceptación, junto con la llave pública (`GET /api/v1/transactions/acceptance`), y presenta ambas aceptaciones por separado.
-3. El navegador obtiene la llave JWE de Wompi a través de `GET /api/v1/transactions/tokenization-key`, cifra la tarjeta localmente (RSA-OAEP-256 y A256GCM) y envía solo el JWE a `POST /api/v1/transactions/tokenize-card`. El backend lo reenvía a Wompi sin descifrarlo, guardarlo ni registrarlo. PAN y CVC en texto claro no se envían a la API de la tienda.
-4. Antes de pagar, el checkout busca el perfil por email y lo crea o actualiza mediante `/api/v1/users`. Luego la API recibe `userId`, token, cuotas, dirección de entrega, aceptación y productos/cantidades. El backend toma una instantánea del perfil y de la dirección, calcula el total desde la base de datos, firma y crea una transacción `CARD` en Wompi; transforma la dirección camelCase del checkout al objeto `shipping_address` snake_case de Wompi.
-5. El frontend muestra `PENDING` y consulta el estado mediante la API propia; no consulta Wompi directamente para verificar el pago.
+### Flujo completo
 
-El cuerpo de la API de la tienda es deliberadamente distinto al de Wompi: `userId` vincula la transacción con el perfil actual; `items` se usa solo en el backend para obtener los precios vigentes y calcular el monto; `acceptedTerms` y `acceptedPersonalData` son confirmaciones locales de las casillas, mientras que los tokens asociados sí se envían a Wompi. El backend convierte el token y las cuotas en `payment_method` y construye el resto de campos requeridos por Wompi. Los datos del usuario y la dirección se copian a la transacción como instantánea, así que las ediciones posteriores del perfil no reescriben compras anteriores. El país enviado en `shipping_address` es `CO`; las indicaciones de entrega, si se ingresan, se convierten en `address_line_2`.
+1. Al abrir el checkout, el UI solicita `GET /api/v1/transactions/acceptance`. La respuesta incluye los enlaces para leer los documentos de Wompi y los tokens que luego acreditan la aceptación. El UI muestra los dos documentos y pide aceptarlos por separado.
+2. El cliente completa entrega y tarjeta. Al continuar, el backend calcula la cotización (`POST /api/v1/transactions/quote`) y el UI muestra el resumen.
+3. Al confirmar, el UI obtiene la **llave pública de cifrado para tokenización** desde `GET /api/v1/transactions/tokenization-key`. El navegador cifra PAN/CVC en un JWE con RSA-OAEP-256 y A256GCM.
+4. El navegador envía ese JWE —no PAN/CVC en texto claro— a `POST /api/v1/transactions/tokenize-card`. El backend lo reenvía a Wompi (`POST /tokens/cards`) sin descifrarlo, guardarlo ni registrarlo. Wompi responde con el token `tok_...`.
+5. El UI guarda/actualiza el perfil del cliente y envía el token, cuotas, dirección, consentimientos y productos a `POST /api/v1/transactions`.
+6. El backend calcula el total con precios de la base de datos, firma la solicitud y crea en Wompi una transacción `CARD` que usa el token. Wompi responde inicialmente `PENDING`; eso significa “en proceso”, no “aprobada”.
+7. El UI consulta el estado en la API de la tienda. El backend reconcilia el estado con Wompi; no se consulta Wompi directamente desde el navegador.
+
+```mermaid
+flowchart LR
+    Card["Tarjeta en el UI<br/>(PAN y CVC)"] -->|"Cifrar con JWE"| JWE["JWE cifrado"]
+    JWE -->|"POST /transactions/tokenize-card"| API["API de la tienda"]
+    API -->|"POST /tokens/cards"| Wompi["Wompi"]
+    Wompi -->|"tok_..."| Token["Token de tarjeta"]
+    Token -->|"POST /transactions<br/>payment_method.token"| API
+    API -->|"Crear pago"| Charge["Wompi procesa la transacción"]
+    Charge -->|"id y estado inicial PENDING"| Status["Consultar estado en la API"]
+```
+
+### Qué significa cada llave y token
+
+| Valor | Para qué sirve | Quién lo usa |
+|---|---|---|
+| `acceptanceUrl` y `personalDataAuthUrl` | Enlaces a los términos de Wompi y a la autorización de tratamiento de datos personales. El cliente puede abrirlos y leerlos antes de marcar las casillas. | UI. |
+| `acceptanceToken` y `personalDataAuthToken` | Acreditan ante Wompi la aceptación de esos dos documentos. El backend los envía al crear la transacción como `acceptance_token` y `accept_personal_auth`. **No son el token de tarjeta**. | UI los obtiene; backend los envía junto con el cobro. |
+| Llave PEM de tokenización (`-----BEGIN PUBLIC KEY-----`) | La devuelve Wompi mediante `/tokens/keys/tokenization`. El UI la usa para crear el JWE que protege la tarjeta. Es distinta de la llave pública de identificación del comercio, que permanece solo en el backend. | UI cifra; solo Wompi tiene la llave privada correspondiente para descifrar. |
+| JWE | Contenedor cifrado que el UI crea con los datos de tarjeta. **No es un token de pago**. | El backend lo reenvía sin abrirlo; Wompi lo procesa. |
+| Token `tok_...` | Identifica la tarjeta tokenizada. Wompi lo devuelve después de recibir `POST /tokens/cards`; todavía no significa que se haya cobrado. | El UI lo envía a la API; el backend lo usa al crear la transacción. |
+| `WOMPI_PRIVATE_KEY` (`prv_test_...`) | Autoriza al backend a crear y consultar transacciones. No se envía al navegador. | Solo backend. |
+| `WOMPI_INTEGRITY_SECRET` | Se usa en el backend para firmar los datos de la transacción y detectar alteraciones. No se envía al navegador. | Solo backend. |
+
+```mermaid
+flowchart TD
+    MerchantKey["Llave de identificación del comercio<br/>solo backend"] -->|"Authorization: Bearer"| TokenAPI["API de tokenización de Wompi"]
+    TokenAPI -->|"Devuelve una llave PEM distinta"| PemKey["Llave pública de cifrado"]
+    PemKey -->|"RSA-OAEP-256 + A256GCM"| Browser["El navegador cifra PAN/CVC"]
+    Browser --> JWE["JWE: tarjeta cifrada"]
+    JWE --> StoreAPI["Backend de la tienda<br/>solo reenvía el JWE"]
+    StoreAPI --> TokenAPI
+    TokenAPI -->|"Wompi descifra y tokeniza"| WompiToken["tok_..."]
+    MerchantPrivate["WOMPI_PRIVATE_KEY<br/>solo backend"] -->|"Autoriza crear transacción"| StoreAPI
+    Integrity["WOMPI_INTEGRITY_SECRET<br/>solo backend"] -->|"Firma transacción"| StoreAPI
+```
+
+En resumen: **llave PEM → cifra la tarjeta; JWE → transporta la tarjeta cifrada; `tok_...` → referencia tokenizada; transacción → intento real de cobro**.
+
+El cuerpo de la API de la tienda es propio: `userId` vincula el perfil, `items` permite calcular el monto con precios confiables y `acceptedTerms`/`acceptedPersonalData` confirman las casillas. Los tokens de aceptación sí se envían a Wompi. La dirección se convierte a `shipping_address` (snake_case), el país se fija en `CO` y las indicaciones opcionales pasan a `address_line_2`. Los datos del perfil y la dirección se guardan como instantánea de la transacción.
 
 La API documenta contratos y ejemplos en Swagger: `http://localhost:3000/docs` (requiere las credenciales locales configuradas en el backend). Consulta el README del backend para los endpoints, seed de productos de prueba y modelo relacional.
 
-`VITE_WOMPI_PUBLIC_KEY` se comprueba contra la llave pública que entrega la API. Las variables `VITE_*` se incluyen en el bundle público: no configures `WOMPI_PRIVATE_KEY` ni `WOMPI_INTEGRITY_SECRET` en este proyecto; pertenecen exclusivamente al backend. El envío del JWE a la API no certifica ni determina el alcance PCI DSS: consulta el README del backend y valida el diseño con Wompi/adquirente.
+El frontend no necesita credenciales de Wompi: el backend conserva las llaves y secretos para comunicarse con el proveedor. Las variables `VITE_*` se incluyen en el bundle público. El envío del JWE a la API no certifica ni determina el alcance PCI DSS: consulta el README del backend y valida el diseño con Wompi/adquirente.
 
 ## Pruebas y cobertura
 

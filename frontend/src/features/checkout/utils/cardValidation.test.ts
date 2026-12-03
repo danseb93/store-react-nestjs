@@ -1,6 +1,7 @@
 import {
   getCardBrand,
   isValidCardNumber,
+  isValidCardHolder,
   isValidExpiry,
 } from './cardValidation'
 
@@ -18,6 +19,9 @@ describe('card validation', () => {
   it('rejects invalid numbers and expired or malformed expiry dates', () => {
     expect(isValidCardNumber('4111 1111 1111 1112')).toBe(false)
     expect(isValidCardNumber('1234')).toBe(false)
+    expect(isValidCardHolder('Pedro Pérez')).toBe(true)
+    expect(isValidCardHolder('  ab  ')).toBe(false)
+    expect(isValidCardHolder('     ')).toBe(false)
     expect(isValidExpiry('13', '30')).toBe(false)
     expect(isValidExpiry('01', '20')).toBe(false)
     expect(isValidExpiry('12', '2')).toBe(false)

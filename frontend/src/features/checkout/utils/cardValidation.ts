@@ -37,6 +37,10 @@ export function isValidCardNumber(cardNumber: string): boolean {
   return sum % 10 === 0
 }
 
+export function isValidCardHolder(cardHolder: string): boolean {
+  return cardHolder.trim().length >= 5
+}
+
 export function isValidExpiry(monthValue: string, yearValue: string): boolean {
   const month = Number(monthValue)
   const shortYear = Number(yearValue)

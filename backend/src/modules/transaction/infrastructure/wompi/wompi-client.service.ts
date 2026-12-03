@@ -30,6 +30,10 @@ function parseStatus(status: string): TransactionStatus {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 @Injectable()
 export class WompiClientService implements WompiGateway {
   private readonly logger = new Logger(WompiClientService.name);
@@ -72,7 +76,6 @@ export class WompiClientService implements WompiGateway {
         personalAuth.permalink,
         'personal data authorization URL',
       ),
-      publicKey,
     };
   }
 
@@ -226,11 +229,16 @@ export class WompiClientService implements WompiGateway {
     }
 
     if (!response.ok) {
+      const details = this.describeProviderError(payload);
       this.logger.error(
-        `Wompi request failed: ${method} ${path} (HTTP ${response.status})`,
+        `Wompi request failed: ${method} ${path} (HTTP ${response.status})${
+          details ? `: ${details}` : ''
+        }`,
       );
       throw new BadGatewayException(
-        `Wompi request failed with status ${response.status}`,
+        `Wompi request failed with status ${response.status}${
+          details ? `: ${details}` : ''
+        }`,
       );
     }
 
@@ -238,6 +246,52 @@ export class WompiClientService implements WompiGateway {
       `Wompi request succeeded: ${method} ${path} (HTTP ${response.status})`,
     );
     return payload;
+  }
+
+  private describeProviderError(payload: unknown): string | undefined {
+    if (!isRecord(payload) || !isRecord(payload.error)) return undefined;
+
+    const error = payload.error;
+    const details: string[] = [];
+    if (
+      typeof error.type === 'string' &&
+      /^[A-Z0-9_]{1,80}$/.test(error.type)
+    ) {
+      details.push(error.type);
+    }
+
+    if (typeof error.reason === 'string') {
+      details.push(this.sanitizeProviderMessage(error.reason));
+    }
+
+    if (isRecord(error.messages)) {
+      for (const [field, messages] of Object.entries(error.messages).slice(
+        0,
+        5,
+      )) {
+        if (!/^[a-zA-Z0-9_.-]{1,60}$/.test(field)) continue;
+        const values = Array.isArray(messages)
+          ? messages.filter((message): message is string => typeof message === 'string')
+          : typeof messages === 'string'
+            ? [messages]
+            : [];
+        for (const message of values.slice(0, 2)) {
+          details.push(
+            `${field}: ${this.sanitizeProviderMessage(message)}`,
+          );
+        }
+      }
+    }
+
+    return details.length ? details.join('; ').slice(0, 500) : undefined;
+  }
+
+  private sanitizeProviderMessage(message: string): string {
+    return message
+      .replace(/\d(?:[ -]?\d){11,18}/g, '[número omitido]')
+      .replace(/\b\d{3,4}\b/g, '[dato omitido]')
+      .replace(/[\r\n\t]+/g, ' ')
+      .slice(0, 180);
   }
 
   private readTransaction(payload: unknown): WompiTransaction {

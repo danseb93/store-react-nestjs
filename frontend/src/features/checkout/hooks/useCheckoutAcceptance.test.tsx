@@ -14,7 +14,6 @@ const acceptance: WompiAcceptance = {
   acceptanceUrl: 'https://example.test/terms',
   personalDataAuthToken: 'personal-data-token',
   personalDataAuthUrl: 'https://example.test/privacy',
-  publicKey: 'pub_test_example',
 }
 
 describe('checkout acceptance loading', () => {

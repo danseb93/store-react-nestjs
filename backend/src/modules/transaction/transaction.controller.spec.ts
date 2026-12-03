@@ -62,6 +62,7 @@ describe('TransactionController', () => {
       success: true,
       data: { acceptanceToken: 'token' },
     });
+    expect(acceptance.data).not.toHaveProperty('publicKey');
 
     const quote = await controller.quote({ items: [] });
     expect(quote).toMatchObject({

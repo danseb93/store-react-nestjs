@@ -6,7 +6,6 @@ export interface AcceptanceTerms {
   acceptanceUrl: string;
   personalDataAuthToken: string;
   personalDataAuthUrl: string;
-  publicKey: string;
 }
 
 export interface WompiTransaction {

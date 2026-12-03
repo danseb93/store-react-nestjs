@@ -5,7 +5,6 @@ import {
   apiPost,
   ApiRequestError,
 } from '../../../shared/api/api-client'
-import { checkoutConfig } from '../config/checkout.config'
 import type {
   AcceptanceResponse,
   CheckoutQuoteResponse,
@@ -57,31 +56,17 @@ export async function saveCheckoutUser(
   return response.data.id
 }
 
-function getWompiPublicKey(): string {
-  if (!checkoutConfig.wompiPublicKey) {
-    throw new Error('Configura VITE_WOMPI_PUBLIC_KEY en frontend/.env.')
-  }
-
-  return checkoutConfig.wompiPublicKey
-}
-
 export async function getWompiAcceptance(
   signal: AbortSignal,
 ): Promise<WompiAcceptance> {
-  const configuredPublicKey = getWompiPublicKey()
   const response = await apiGet<AcceptanceResponse>(
     '/transactions/acceptance',
     {},
     signal,
   )
 
-  if (!response.success || !response.data?.publicKey) {
+  if (!response.success || !response.data) {
     throw new Error('La API no devolvió la configuración de aceptación de Wompi.')
-  }
-  if (response.data.publicKey !== configuredPublicKey) {
-    throw new Error(
-      'VITE_WOMPI_PUBLIC_KEY no coincide con la llave pública configurada en el backend.',
-    )
   }
 
   return response.data

@@ -19,7 +19,6 @@ const acceptance: WompiAcceptance = {
   acceptanceUrl: 'https://example.test/terms',
   personalDataAuthToken: 'personal-data-token',
   personalDataAuthUrl: 'https://example.test/privacy',
-  publicKey: 'pub_test_example',
 }
 
 const quote: CheckoutQuote = {
@@ -174,6 +173,16 @@ describe('checkout behavior', () => {
     act(() => {
       getCheckout().setAcceptedTerms(true)
       getCheckout().setAcceptedPersonalData(true)
+      getCheckout().updatePayment('cardHolder', '  ab  ')
+    })
+    await act(async () => getCheckout().handlePaymentSubmit(event()))
+    expect(getCheckout().formError).toBe(
+      'El nombre en la tarjeta debe tener al menos 5 caracteres.',
+    )
+    expect(services.getCheckoutQuote).not.toHaveBeenCalled()
+
+    act(() => {
+      getCheckout().updatePayment('cardHolder', 'Test Buyer')
       getCheckout().updatePayment('cardNumber', '4111')
     })
     await act(async () => getCheckout().handlePaymentSubmit(event()))

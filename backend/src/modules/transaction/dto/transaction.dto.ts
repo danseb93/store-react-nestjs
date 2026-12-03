@@ -322,13 +322,6 @@ export class AcceptanceTermsDto {
 
   @ApiProperty({ example: TRANSACTION_EXAMPLES.personalDataAuthUrl })
   personalDataAuthUrl: string;
-
-  @ApiProperty({
-    description:
-      'Public merchant key used by the browser for Wompi card tokenization',
-    example: TRANSACTION_EXAMPLES.publicKey,
-  })
-  publicKey: string;
 }
 
 export class CreateTransactionResponseDto extends ResponseWrapperDto<TransactionDto> {

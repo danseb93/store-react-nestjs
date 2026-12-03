@@ -318,7 +318,6 @@ describe('TransactionService', () => {
       acceptanceUrl: 'https://example.test/terms',
       personalDataAuthToken: 'personal-data',
       personalDataAuthUrl: 'https://example.test/privacy',
-      publicKey: 'pub_test_example',
     };
     gateway.getAcceptanceTerms.mockResolvedValue(acceptance);
 

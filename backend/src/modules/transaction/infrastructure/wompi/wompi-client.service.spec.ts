@@ -206,6 +206,31 @@ describe('WompiClientService', () => {
     );
   });
 
+  it('surfaces Wompi validation details without returning card-number digits', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            type: 'INPUT_VALIDATION_ERROR',
+            messages: {
+              payload: ['Invalid encrypted card 4111 1111 1111 1111'],
+            },
+          },
+        }),
+        { status: 422 },
+      ),
+    );
+    const configService = {
+      get: jest.fn().mockReturnValue('https://sandbox.wompi.co/v1'),
+      getOrThrow: jest.fn().mockReturnValue('pub_test_example'),
+    } as unknown as ConfigService;
+    const client = new WompiClientService(configService);
+
+    await expect(client.tokenizeEncryptedCard('encrypted-payload')).rejects.toThrow(
+      'Wompi request failed with status 422: INPUT_VALIDATION_ERROR; payload: Invalid encrypted card [número omitido]',
+    );
+  });
+
   it('distinguishes a Wompi timeout from a general connection failure', async () => {
     const configService = {
       get: jest.fn().mockReturnValue('https://sandbox.wompi.co/v1'),
