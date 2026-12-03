@@ -35,6 +35,8 @@ describe('transaction status behavior', () => {
     )
 
     expect(screen.getByText('Validando su pago')).toBeInTheDocument()
+    expect(screen.getByText('Estamos validando la información de tu pago.')).toBeInTheDocument()
+    expect(screen.queryByText('Wompi está procesando la transacción.')).toBeNull()
     expect(screen.queryByText(/Referencia:/)).toBeNull()
     expect(screen.queryByText(/No vuelvas a enviar/)).toBeNull()
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo consultar')
@@ -55,6 +57,7 @@ describe('transaction status behavior', () => {
     )
 
     expect(screen.getByText('¡Pago aprobado!')).toBeInTheDocument()
+    expect(screen.queryByText('Estado: APPROVED')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Volver al catálogo' }))
     expect(close).toHaveBeenCalledTimes(1)
   })

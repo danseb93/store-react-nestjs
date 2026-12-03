@@ -367,7 +367,8 @@ describe('checkout UI components', () => {
 
     setCheckout({ step: 'status', transaction, isFinal: false, isPending: true })
     rerender(<CheckoutDialog {...props} />)
-    expect(screen.getByText(/Wompi está procesando la transacción/)).toBeInTheDocument()
+    expect(screen.getByText('Estamos validando la información de tu pago.')).toBeInTheDocument()
+    expect(screen.queryByText(/Wompi está procesando la transacción/)).toBeNull()
     expect(screen.getByText('Validando su pago')).toBeInTheDocument()
     expect(screen.queryByText(/No vuelvas a enviar/)).toBeNull()
     fireEvent.click(container.firstChild!)
