@@ -34,6 +34,7 @@ model Transaction {
   paymentMethodType  String            @map("payment_method_type")
   paymentMethod      Json              @map("payment_method")
   shippingAddress    Json              @map("shipping_address")
+  customerData       Json?             @map("customer_data")
   redirectUrl        String?           @map("redirect_url")
   paymentLinkId      String?           @map("payment_link_id")
   idempotencyKey     String?           @unique @map("idempotency_key")

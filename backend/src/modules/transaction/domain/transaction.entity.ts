@@ -7,6 +7,13 @@ export type TransactionStatus =
   | 'PROCESSING'
   | 'EXPIRED';
 
+export interface CustomerDataRecord {
+  phoneNumber: string;
+  fullName: string;
+  legalId: string;
+  legalIdType: string;
+}
+
 export class Transaction {
   id!: string;
   amountInCents!: number;
@@ -21,4 +28,5 @@ export class Transaction {
   createdAt!: Date;
   redirectUrl?: string | null;
   wompiTransactionId?: string | null;
+  customerData?: CustomerDataRecord;
 }

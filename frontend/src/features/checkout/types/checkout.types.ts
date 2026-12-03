@@ -17,11 +17,22 @@ export interface DeliveryInfo {
   country: 'CO'
   recipientName: string
   phone: string
+  legalId: string
+  legalIdType: LegalIdType
   addressLine: string
   city: string
   department: string
   postalCode: string
   deliveryInstructions: string
+}
+
+export type LegalIdType = 'CC' | 'CE' | 'NIT' | 'TI' | 'PP'
+
+export interface CustomerData {
+  phoneNumber: string
+  fullName: string
+  legalId: string
+  legalIdType: LegalIdType
 }
 
 export type TransactionStatus =
@@ -78,7 +89,7 @@ export interface CreateTransactionPayload {
   idempotencyKey: string
   expectedAmountInCents: number
   items: Array<{ productId: string; quantity: number }>
-  shippingAddress: DeliveryInfo
+  shippingAddress: Omit<DeliveryInfo, 'legalId' | 'legalIdType'>
   customerEmail: string
   cardToken: string
   installments: number
@@ -86,4 +97,5 @@ export interface CreateTransactionPayload {
   acceptPersonalAuth: string
   acceptedTerms: true
   acceptedPersonalData: true
+  customerData: CustomerData
 }

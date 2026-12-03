@@ -14,6 +14,12 @@ const transactionRow = {
   statusMessage: null,
   reference: 'store-reference',
   currency: 'COP',
+  customerData: {
+    phone_number: '573307654321',
+    full_name: 'Alex Customer',
+    legal_id: '1234567890',
+    legal_id_type: 'CC',
+  },
   createdAt: new Date('2026-12-02T10:00:00.000Z'),
   redirectUrl: null,
   wompiTransactionId: null,
@@ -29,6 +35,12 @@ const createRecord = {
   deliveryFeeInCents: transactionRow.deliveryFeeInCents,
   reference: transactionRow.reference,
   customerEmail: 'customer@example.com',
+  customerData: {
+    phoneNumber: '573307654321',
+    fullName: 'Alex Customer',
+    legalId: '1234567890',
+    legalIdType: 'CC',
+  },
   currency: 'COP',
   installments: 1,
   shippingAddress: {
@@ -80,6 +92,12 @@ describe('PrismaTransactionRepository', () => {
         data: expect.objectContaining({
           status: 'PENDING',
           paymentMethod: { type: 'CARD', installments: 1 },
+          customerData: {
+            phone_number: '573307654321',
+            full_name: 'Alex Customer',
+            legal_id: '1234567890',
+            legal_id_type: 'CC',
+          },
           items: { create: createRecord.items },
           shippingAddress: expect.objectContaining({
             address_line_1: 'Calle 10 # 20-30',

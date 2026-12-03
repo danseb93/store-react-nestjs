@@ -21,6 +21,7 @@ Backend de la tienda desarrollado con NestJS y TypeScript. Expone el estado de l
 - El módulo `/api/v1/transactions` crea transacciones de tarjeta con Wompi, responde `PENDING` y permite consultar su estado desde el backend.
 - La cotización, el IVA (19 %) y el envío nacional se calculan en el servidor; cada intento reserva inventario antes de llamar a Wompi.
 - Los artículos y sus precios se guardan como instantánea; una entrega se genera solo después de la aprobación del pago.
+- Los datos de identificación y contacto del comprador se envían a Wompi y se conservan en `Transaction.customer_data`; no se almacenan datos de tarjeta ni su token.
 - La tokenización de tarjeta debe ocurrir directamente entre el navegador y Wompi; la API no recibe ni persiste PAN/CVC.
 - No hay migraciones versionadas en `prisma/`; el esquema se sincroniza localmente con `prisma db push`.
 

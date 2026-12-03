@@ -9,6 +9,7 @@ import {
   TransactionRepository,
 } from '../../domain/transaction.repository';
 import {
+  CustomerDataRecord,
   Transaction,
   TransactionStatus,
 } from '../../domain/transaction.entity';
@@ -85,6 +86,28 @@ function readShippingAddress(value: unknown): ShippingAddressRecord {
   };
 }
 
+function readCustomerData(value: unknown): CustomerDataRecord | undefined {
+  if (value === null || value === undefined) return undefined;
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Invalid customer data persisted for transaction');
+  }
+  const data = value as Record<string, unknown>;
+  if (
+    typeof data.phone_number !== 'string' ||
+    typeof data.full_name !== 'string' ||
+    typeof data.legal_id !== 'string' ||
+    typeof data.legal_id_type !== 'string'
+  ) {
+    throw new Error('Invalid customer data persisted for transaction');
+  }
+  return {
+    phoneNumber: data.phone_number,
+    fullName: data.full_name,
+    legalId: data.legal_id,
+    legalIdType: data.legal_id_type,
+  };
+}
+
 @Injectable()
 export class PrismaTransactionRepository implements TransactionRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -156,6 +179,12 @@ export class PrismaTransactionRepository implements TransactionRepository {
               name: data.shippingAddress.name,
               phone_number: data.shippingAddress.phoneNumber,
               postal_code: data.shippingAddress.postalCode,
+            },
+            customerData: {
+              phone_number: data.customerData.phoneNumber,
+              full_name: data.customerData.fullName,
+              legal_id: data.customerData.legalId,
+              legal_id_type: data.customerData.legalIdType,
             },
             items: { create: data.items },
           },
@@ -285,6 +314,7 @@ export class PrismaTransactionRepository implements TransactionRepository {
     createdAt: Date;
     redirectUrl: string | null;
     wompiTransactionId: string | null;
+    customerData: unknown;
   }): Transaction {
     return {
       id: record.id,
@@ -299,6 +329,7 @@ export class PrismaTransactionRepository implements TransactionRepository {
       createdAt: record.createdAt,
       redirectUrl: record.redirectUrl,
       wompiTransactionId: record.wompiTransactionId,
+      customerData: readCustomerData(record.customerData),
       statusMessage: record.statusMessage,
     };
   }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   createCardTransaction,
   getCheckoutQuote,
@@ -20,12 +20,19 @@ import type {
 import { useCheckoutAcceptance } from './useCheckoutAcceptance'
 import { useCheckoutPolling } from './useCheckoutPolling'
 import { getCheckoutErrorMessage } from '../utils/checkoutErrors'
+import {
+  clearCheckoutRecovery,
+  saveCheckoutRecovery,
+} from '../../../shared/store/checkoutRecoverySlice'
+import { useAppDispatch, useAppSelector } from '../../../shared/store/hooks'
 
 export const EMPTY_DELIVERY: DeliveryForm = {
   country: 'CO',
   recipientName: '',
   customerEmail: '',
   phone: '',
+  legalId: '',
+  legalIdType: 'CC',
   addressLine: '',
   city: '',
   department: '',
@@ -55,7 +62,13 @@ export function useCheckout(
   onClose: () => void,
   onPaymentApproved: () => void,
 ) {
-  const [step, setStep] = useState<CheckoutStep>('delivery')
+  const dispatch = useAppDispatch()
+  const recovery = useAppSelector((state) => state.checkoutRecovery)
+  const recoveryTransactionId = recovery?.transactionId
+  const recoveryIdempotencyKey = recovery?.idempotencyKey
+  const [step, setStep] = useState<CheckoutStep>(
+    recovery ? 'status' : 'delivery',
+  )
   const [delivery, setDelivery] = useState<DeliveryForm>(EMPTY_DELIVERY)
   const [form, setForm] = useState<PaymentForm>(EMPTY_PAYMENT)
   const acceptanceState = useCheckoutAcceptance()
@@ -66,13 +79,58 @@ export function useCheckout(
   const [isLoadingQuote, setIsLoadingQuote] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
-  const [idempotencyKey] = useState(() => window.crypto.randomUUID())
+  const [recoveryError, setRecoveryError] = useState<string | null>(null)
+  const [isRecovering, setIsRecovering] = useState(Boolean(recovery))
+  const [recoveryAttempt, setRecoveryAttempt] = useState(0)
+  const recoveryKeyAtMount = useRef(recovery?.idempotencyKey ?? null)
+  const [idempotencyKey, setIdempotencyKey] = useState(
+    () => recovery?.idempotencyKey ?? window.crypto.randomUUID(),
+  )
   const polling = useCheckoutPolling(transaction, setTransaction, onPaymentApproved)
   const acceptance = acceptanceState.acceptance
 
   useEffect(() => {
+    if (
+      !recoveryTransactionId ||
+      !recoveryIdempotencyKey ||
+      (recoveryIdempotencyKey !== recoveryKeyAtMount.current &&
+        recoveryAttempt === 0)
+    ) return
+
+    const controller = new AbortController()
+    setStep('status')
+    setIsRecovering(true)
+    setRecoveryError(null)
+    getTransaction(recoveryTransactionId, controller.signal)
+      .then((recovered) => {
+        if (controller.signal.aborted) return
+        setTransaction(recovered)
+        setIsRecovering(false)
+        setRecoveryError(null)
+        if (recovered.status === 'APPROVED') onPaymentApproved()
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        setRecoveryError(getCheckoutErrorMessage(error))
+        setIsRecovering(false)
+      })
+
+    return () => controller.abort()
+  }, [
+    recoveryTransactionId,
+    recoveryIdempotencyKey,
+    recoveryAttempt,
+    onPaymentApproved,
+  ])
+
+  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !isSubmitting && !transaction) onClose()
+      if (
+        event.key === 'Escape' &&
+        !isSubmitting &&
+        !isRecovering &&
+        !transaction
+      ) onClose()
     }
     document.addEventListener('keydown', handleKeyDown)
     document.body.style.overflow = 'hidden'
@@ -80,7 +138,7 @@ export function useCheckout(
       document.removeEventListener('keydown', handleKeyDown)
       document.body.style.overflow = ''
     }
-  }, [isSubmitting, onClose, transaction])
+  }, [isSubmitting, isRecovering, onClose, transaction])
 
   function updateDelivery<Key extends keyof DeliveryForm>(key: Key, value: DeliveryForm[Key]) {
     setDelivery((current) => ({ ...current, [key]: value }))
@@ -144,6 +202,12 @@ export function useCheckout(
       const cardToken = await tokenizeCard(card)
       setForm(EMPTY_PAYMENT)
       transactionRequestStarted = true
+      dispatch(
+        saveCheckoutRecovery({
+          transactionId: idempotencyKey,
+          idempotencyKey,
+        }),
+      )
       const created = await createCardTransaction({
         idempotencyKey,
         expectedAmountInCents: quote.amountInCents,
@@ -165,6 +229,12 @@ export function useCheckout(
         acceptPersonalAuth: acceptance.personalDataAuthToken,
         acceptedTerms: true,
         acceptedPersonalData: true,
+        customerData: {
+          phoneNumber: delivery.phone.trim(),
+          fullName: delivery.recipientName.trim(),
+          legalId: delivery.legalId.trim(),
+          legalIdType: delivery.legalIdType,
+        },
       })
       setTransaction(created)
       setStep('status')
@@ -178,9 +248,11 @@ export function useCheckout(
           )
           setTransaction(recovered)
           setStep('status')
+          if (recovered.status === 'APPROVED') onPaymentApproved()
         } catch {
-          setFormError(getCheckoutErrorMessage(error))
-          setStep('payment')
+          setRecoveryError(getCheckoutErrorMessage(error))
+          setIsRecovering(false)
+          setStep('status')
         }
       } else {
         setFormError(getCheckoutErrorMessage(error))
@@ -189,6 +261,24 @@ export function useCheckout(
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  function retryRecovery() {
+    if (!recovery) return
+    setIsRecovering(true)
+    setRecoveryAttempt((attempt) => attempt + 1)
+  }
+
+  function restartCheckout() {
+    setTransaction(null)
+    setRecoveryError(null)
+    setIsRecovering(false)
+    setIdempotencyKey(recovery?.idempotencyKey ?? idempotencyKey)
+    setStep('delivery')
+  }
+
+  function finishCheckout() {
+    dispatch(clearCheckoutRecovery())
   }
 
   const isPending =
@@ -204,6 +294,8 @@ export function useCheckout(
     formError, setFormError,
     pollError: polling.error,
     retryPolling: polling.retry,
+    recoveryError, isRecovering, retryRecovery, restartCheckout,
+    finishCheckout,
     quote, isLoadingQuote, isPending, isFinal, cardBrand: getCardBrand(form.cardNumber),
     updateDelivery, updatePayment, handleDeliverySubmit, handlePaymentSubmit,
     handleConfirmPayment, reloadAcceptance: acceptanceState.reload,

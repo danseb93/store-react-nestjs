@@ -7,7 +7,7 @@ export function SummaryStep({ quote, isLoadingQuote, delivery, form, cardBrand, 
     <div className="space-y-6 p-5 sm:p-8">
       <div><h3 className="font-extrabold text-ink">Revisa tu compra</h3><p className="mt-1 text-sm text-muted">Confirma los datos antes de enviar el pago.</p></div>
       <div className="grid gap-5 rounded-2xl border border-line p-5 sm:grid-cols-2">
-        <div><h4 className="text-sm font-bold text-ink">Información de entrega</h4><address className="mt-2 not-italic text-sm leading-6 text-muted">{delivery.recipientName}<br />{delivery.addressLine}<br />{delivery.city}, {delivery.department} · {delivery.postalCode}<br />Colombia<br />{delivery.phone}<br />{delivery.customerEmail}{delivery.deliveryInstructions.trim() && <><br />Indicaciones: {delivery.deliveryInstructions}</>}</address></div>
+        <div><h4 className="text-sm font-bold text-ink">Información de entrega</h4><address className="mt-2 not-italic text-sm leading-6 text-muted">{delivery.recipientName}<br />Documento: {delivery.legalIdType} {delivery.legalId}<br />{delivery.addressLine}<br />{delivery.city}, {delivery.department} · {delivery.postalCode}<br />Colombia<br />{delivery.phone}<br />{delivery.customerEmail}{delivery.deliveryInstructions.trim() && <><br />Indicaciones: {delivery.deliveryInstructions}</>}</address></div>
         <div><h4 className="text-sm font-bold text-ink">Método de pago</h4><p className="mt-2 text-sm leading-6 text-muted">{form.cardHolder}<br />{cardBrand === 'visa' ? 'Visa' : cardBrand === 'mastercard' ? 'Mastercard' : 'Tarjeta'} ···· {form.cardNumber.slice(-4)}</p></div>
       </div>
       <div>

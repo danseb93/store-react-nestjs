@@ -29,6 +29,12 @@ describe('TransactionService', () => {
       deliveryInstructions: 'Apartamento 502',
     },
     customerEmail: 'customer@example.com',
+    customerData: {
+      phoneNumber: '+57 330 765 4321',
+      fullName: 'Alex Customer',
+      legalId: '1234567890',
+      legalIdType: 'CC',
+    },
     cardToken: 'tok_test_example',
     installments: 1,
     acceptanceToken: 'acceptance-token',
@@ -131,6 +137,12 @@ describe('TransactionService', () => {
         taxRate: 0.19,
         taxInCents: 950,
         deliveryFeeInCents: 2_000_000,
+        customerData: {
+          phoneNumber: '573307654321',
+          fullName: 'Alex Customer',
+          legalId: '1234567890',
+          legalIdType: 'CC',
+        },
         items: [
           {
             productId: 'product-1',
@@ -154,6 +166,12 @@ describe('TransactionService', () => {
           type: 'CARD',
           token: 'tok_test_example',
           installments: 1,
+        },
+        customerData: {
+          phoneNumber: '573307654321',
+          fullName: 'Alex Customer',
+          legalId: '1234567890',
+          legalIdType: 'CC',
         },
         shippingAddress: {
           addressLine1: 'Calle 10 # 20-30',

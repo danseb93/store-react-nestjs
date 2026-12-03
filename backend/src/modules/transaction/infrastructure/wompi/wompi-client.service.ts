@@ -93,6 +93,12 @@ export class WompiClientService implements WompiGateway {
         amount_in_cents: data.amountInCents,
         currency: data.currency,
         customer_email: data.customerEmail,
+        customer_data: {
+          phone_number: data.customerData.phoneNumber,
+          full_name: data.customerData.fullName,
+          legal_id: data.customerData.legalId,
+          legal_id_type: data.customerData.legalIdType,
+        },
         payment_method: data.paymentMethod,
         payment_method_type: 'CARD',
         shipping_address: {
