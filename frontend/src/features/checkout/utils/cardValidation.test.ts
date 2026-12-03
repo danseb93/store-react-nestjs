@@ -8,6 +8,8 @@ describe('card validation', () => {
   it('recognizes card brands and validates a checksum-valid card number', () => {
     expect(getCardBrand('')).toBeNull()
     expect(getCardBrand('4111 1111 1111 1111')).toBe('visa')
+    expect(getCardBrand('5')).toBe('mastercard')
+    expect(getCardBrand('56')).toBe('other')
     expect(getCardBrand('5555 5555 5555 4444')).toBe('mastercard')
     expect(getCardBrand('6011 0000 0000 0004')).toBe('other')
     expect(isValidCardNumber('4111 1111 1111 1111')).toBe(true)
