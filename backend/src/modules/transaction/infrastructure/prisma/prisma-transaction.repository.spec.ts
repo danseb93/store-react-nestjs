@@ -28,6 +28,7 @@ const transactionRow = {
 const createRecord = {
   id: transactionRow.id,
   idempotencyKey: transactionRow.idempotencyKey,
+  userId: '550e8400-e29b-41d4-a716-446655440000',
   amountInCents: transactionRow.amountInCents,
   subtotalInCents: transactionRow.subtotalInCents,
   taxRate: transactionRow.taxRate,
@@ -91,6 +92,7 @@ describe('PrismaTransactionRepository', () => {
       expect.objectContaining({
         data: expect.objectContaining({
           status: 'PENDING',
+          userId: '550e8400-e29b-41d4-a716-446655440000',
           paymentMethod: { type: 'CARD', installments: 1 },
           customerData: {
             phone_number: '573307654321',

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import {
   CheckoutProduct,
+  CheckoutUser,
   CreateTransactionRecord,
   InsufficientStockError,
   ReserveTransactionResult,
@@ -119,6 +120,20 @@ export class PrismaTransactionRepository implements TransactionRepository {
     });
   }
 
+  findUserById(id: string): Promise<CheckoutUser | null> {
+    return this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phoneNumber: true,
+        legalId: true,
+        legalIdType: true,
+      },
+    });
+  }
+
   async findByIdempotencyKey(key: string): Promise<Transaction | null> {
     const transaction = await this.prisma.transaction.findUnique({
       where: { idempotencyKey: key },
@@ -157,6 +172,7 @@ export class PrismaTransactionRepository implements TransactionRepository {
           data: {
             id: data.id,
             idempotencyKey: data.idempotencyKey,
+            userId: data.userId,
             amountInCents: data.amountInCents,
             subtotalInCents: data.subtotalInCents,
             taxRate: data.taxRate,
@@ -302,6 +318,7 @@ export class PrismaTransactionRepository implements TransactionRepository {
 
   private toEntity(record: {
     id: string;
+    userId?: string | null;
     amountInCents: number;
     subtotalInCents: number;
     taxRate: number;
@@ -318,6 +335,7 @@ export class PrismaTransactionRepository implements TransactionRepository {
   }): Transaction {
     return {
       id: record.id,
+      userId: record.userId,
       amountInCents: record.amountInCents,
       subtotalInCents: record.subtotalInCents,
       taxRate: record.taxRate,

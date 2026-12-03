@@ -3,6 +3,7 @@ import {
   createCardTransaction,
   getCheckoutQuote,
   getTransaction,
+  saveCheckoutUser,
   tokenizeCard,
 } from '../services/checkout.service'
 import { getCardBrand, isValidCardNumber, isValidExpiry } from '../utils/cardValidation'
@@ -201,6 +202,13 @@ export function useCheckout(
     try {
       const cardToken = await tokenizeCard(card)
       setForm(EMPTY_PAYMENT)
+      const userId = await saveCheckoutUser({
+        fullName: delivery.recipientName.trim(),
+        email: delivery.customerEmail.trim(),
+        phoneNumber: delivery.phone.trim(),
+        legalId: delivery.legalId.trim(),
+        legalIdType: delivery.legalIdType,
+      })
       transactionRequestStarted = true
       dispatch(
         saveCheckoutRecovery({
@@ -210,31 +218,23 @@ export function useCheckout(
       )
       const created = await createCardTransaction({
         idempotencyKey,
+        userId,
         expectedAmountInCents: quote.amountInCents,
         items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
         shippingAddress: {
           country: delivery.country,
-          recipientName: delivery.recipientName.trim(),
-          phone: delivery.phone.trim(),
           addressLine: delivery.addressLine.trim(),
           city: delivery.city.trim(),
           department: delivery.department.trim(),
           postalCode: delivery.postalCode.trim(),
           deliveryInstructions: delivery.deliveryInstructions.trim(),
         },
-        customerEmail: delivery.customerEmail.trim(),
         cardToken,
         installments: Number(form.installments),
         acceptanceToken: acceptance.acceptanceToken,
         acceptPersonalAuth: acceptance.personalDataAuthToken,
         acceptedTerms: true,
         acceptedPersonalData: true,
-        customerData: {
-          phoneNumber: delivery.phone.trim(),
-          fullName: delivery.recipientName.trim(),
-          legalId: delivery.legalId.trim(),
-          legalIdType: delivery.legalIdType,
-        },
       })
       setTransaction(created)
       setStep('status')

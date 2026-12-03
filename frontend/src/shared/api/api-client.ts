@@ -1,5 +1,15 @@
 type QueryValue = string | number | undefined
 
+export class ApiRequestError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiRequestError'
+    this.status = status
+  }
+}
+
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1')
   .replace(/\/+$/, '')
 
@@ -47,7 +57,7 @@ export async function apiGet<T>(
   const payload: unknown = await response.json()
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(payload, response.status))
+    throw new ApiRequestError(getErrorMessage(payload, response.status), response.status)
   }
 
   return payload as T
@@ -70,7 +80,30 @@ export async function apiPost<T>(
   const payload: unknown = await response.json()
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(payload, response.status))
+    throw new ApiRequestError(getErrorMessage(payload, response.status), response.status)
+  }
+
+  return payload as T
+}
+
+export async function apiPatch<T>(
+  path: string,
+  body: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'PATCH',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+    signal,
+  })
+  const payload: unknown = await response.json()
+
+  if (!response.ok) {
+    throw new ApiRequestError(getErrorMessage(payload, response.status), response.status)
   }
 
   return payload as T

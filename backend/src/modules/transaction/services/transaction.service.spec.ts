@@ -16,24 +16,16 @@ describe('TransactionService', () => {
   const amountInCents = 2_005_950;
   const dto: CreateTransactionDto = {
     idempotencyKey: '2a0ed191-69da-4492-a3c1-c5c427918e60',
+    userId: '550e8400-e29b-41d4-a716-446655440000',
     expectedAmountInCents: amountInCents,
     items: [{ productId: 'product-1', quantity: 2 }],
     shippingAddress: {
       country: 'CO',
-      recipientName: 'Alex Customer',
-      phone: '+57 300 123 4567',
       addressLine: 'Calle 10 # 20-30',
       city: 'Bogotá',
       department: 'Cundinamarca',
       postalCode: '111111',
       deliveryInstructions: 'Apartamento 502',
-    },
-    customerEmail: 'customer@example.com',
-    customerData: {
-      phoneNumber: '+57 330 765 4321',
-      fullName: 'Alex Customer',
-      legalId: '1234567890',
-      legalIdType: 'CC',
     },
     cardToken: 'tok_test_example',
     installments: 1,
@@ -83,6 +75,14 @@ describe('TransactionService', () => {
         .mockResolvedValue([
           { id: 'product-1', name: 'Test product', price: 25, quantity: 5 },
         ]),
+      findUserById: jest.fn().mockResolvedValue({
+        id: '550e8400-e29b-41d4-a716-446655440000',
+        fullName: 'Alex Customer',
+        email: 'customer@example.com',
+        phoneNumber: '+57 330 765 4321',
+        legalId: '1234567890',
+        legalIdType: 'CC',
+      }),
       findByIdempotencyKey: jest.fn().mockResolvedValue(null),
       findById: jest.fn(),
       reserveAndCreate: jest.fn().mockResolvedValue({
@@ -137,6 +137,8 @@ describe('TransactionService', () => {
         taxRate: 0.19,
         taxInCents: 950,
         deliveryFeeInCents: 2_000_000,
+        userId: '550e8400-e29b-41d4-a716-446655440000',
+        customerEmail: 'customer@example.com',
         customerData: {
           phoneNumber: '573307654321',
           fullName: 'Alex Customer',
@@ -180,7 +182,7 @@ describe('TransactionService', () => {
           region: 'Cundinamarca',
           city: 'Bogotá',
           name: 'Alex Customer',
-          phoneNumber: '573001234567',
+          phoneNumber: '573307654321',
           postalCode: '111111',
         },
       }),
@@ -251,6 +253,14 @@ describe('TransactionService', () => {
 
     await expect(service.create(dto)).rejects.toBeInstanceOf(NotFoundException);
 
+    expect(gateway.createTransaction.mock.calls).toHaveLength(0);
+  });
+
+  it('rejects a missing user before reserving inventory', async () => {
+    repository.findUserById.mockResolvedValue(null);
+
+    await expect(service.create(dto)).rejects.toBeInstanceOf(NotFoundException);
+    expect(repository.reserveAndCreate.mock.calls).toHaveLength(0);
     expect(gateway.createTransaction.mock.calls).toHaveLength(0);
   });
 

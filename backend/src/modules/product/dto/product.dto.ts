@@ -93,6 +93,28 @@ export class CreateProductDto {
 
 export class UpdateProductDto extends PartialType(CreateProductDto) {}
 
+export class UpdateStockDto {
+  @ApiProperty({
+    description: 'New available quantity; existing unpaid reservations are excluded',
+    example: 12,
+    minimum: 0,
+  })
+  @IsInt({ message: 'Quantity must be an integer' })
+  @Min(0, { message: 'Quantity cannot be negative' })
+  quantity: number;
+}
+
+export class StockDto {
+  @ApiProperty({ example: PRODUCT_EXAMPLES.id })
+  productId: string;
+
+  @ApiProperty({ example: PRODUCT_EXAMPLES.quantity, minimum: 0 })
+  quantity: number;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  updatedAt: Date;
+}
+
 export class GetProductsQueryDto extends PickType(PaginationDto, [
   'page',
   'limit',
@@ -251,4 +273,9 @@ export class UpdateProductResponseDto extends ResponseWrapperDto<ProductDto> {
     type: ProductDto,
   })
   declare data: ProductDto;
+}
+
+export class StockResponseDto extends ResponseWrapperDto<StockDto> {
+  @ApiProperty({ type: StockDto })
+  declare data: StockDto;
 }

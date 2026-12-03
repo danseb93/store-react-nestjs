@@ -35,6 +35,20 @@ export interface CustomerData {
   legalIdType: LegalIdType
 }
 
+export interface CustomerProfile extends CustomerData {
+  id: string
+  fullName: string
+  email: string
+  phoneNumber: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type CreateCustomerProfile = Omit<
+  CustomerProfile,
+  'id' | 'createdAt' | 'updatedAt'
+>
+
 export type TransactionStatus =
   | 'PENDING'
   | 'APPROVED'
@@ -87,15 +101,17 @@ export interface CheckoutQuote {
 
 export interface CreateTransactionPayload {
   idempotencyKey: string
+  userId: string
   expectedAmountInCents: number
   items: Array<{ productId: string; quantity: number }>
-  shippingAddress: Omit<DeliveryInfo, 'legalId' | 'legalIdType'>
-  customerEmail: string
+  shippingAddress: Omit<
+    DeliveryInfo,
+    'legalId' | 'legalIdType' | 'recipientName' | 'phone'
+  >
   cardToken: string
   installments: number
   acceptanceToken: string
   acceptPersonalAuth: string
   acceptedTerms: true
   acceptedPersonalData: true
-  customerData: CustomerData
 }

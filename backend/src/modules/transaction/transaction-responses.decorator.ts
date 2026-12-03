@@ -43,7 +43,7 @@ export function ApiTransactionResponses(
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
-      description: 'Product or transaction not found',
+      description: 'Product, user or transaction not found',
     }),
     ApiResponse({
       status: HttpStatus.CONFLICT,

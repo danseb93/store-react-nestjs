@@ -11,6 +11,15 @@ export interface CheckoutProduct {
   quantity: number;
 }
 
+export interface CheckoutUser {
+  id: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  legalId: string;
+  legalIdType: string;
+}
+
 export interface ShippingAddressRecord {
   addressLine1: string;
   addressLine2?: string;
@@ -25,6 +34,7 @@ export interface ShippingAddressRecord {
 export interface CreateTransactionRecord {
   id: string;
   idempotencyKey: string;
+  userId: string;
   amountInCents: number;
   subtotalInCents: number;
   taxRate: number;
@@ -52,6 +62,7 @@ export interface ReserveTransactionResult {
 
 export interface TransactionRepository {
   findCheckoutProducts(ids: string[]): Promise<CheckoutProduct[]>;
+  findUserById(id: string): Promise<CheckoutUser | null>;
   findByIdempotencyKey(key: string): Promise<Transaction | null>;
   findById(id: string): Promise<Transaction | null>;
   reserveAndCreate(

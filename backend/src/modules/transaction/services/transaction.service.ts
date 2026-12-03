@@ -180,6 +180,11 @@ export class TransactionService {
       return this.reconcile(previous);
     }
 
+    const user = await this.transactionRepository.findUserById(dto.userId);
+    if (!user) {
+      throw new NotFoundException(`User ${dto.userId} was not found`);
+    }
+
     const quote = await this.quote(dto);
     if (dto.expectedAmountInCents !== quote.amountInCents) {
       throw new ConflictException(
@@ -203,26 +208,27 @@ export class TransactionService {
       country: dto.shippingAddress.country,
       region: dto.shippingAddress.department.trim(),
       city: dto.shippingAddress.city.trim(),
-      name: dto.shippingAddress.recipientName.trim(),
-      phoneNumber: dto.shippingAddress.phone.replace(/\D/g, ''),
+      name: user.fullName.trim(),
+      phoneNumber: user.phoneNumber.replace(/\D/g, ''),
       postalCode: dto.shippingAddress.postalCode.trim(),
     } satisfies CreateTransactionRecord['shippingAddress'];
     const customerData = {
-      phoneNumber: dto.customerData.phoneNumber.replace(/\D/g, ''),
-      fullName: dto.customerData.fullName.trim(),
-      legalId: dto.customerData.legalId.trim(),
-      legalIdType: dto.customerData.legalIdType,
+      phoneNumber: user.phoneNumber.replace(/\D/g, ''),
+      fullName: user.fullName.trim(),
+      legalId: user.legalId.trim(),
+      legalIdType: user.legalIdType,
     };
     const record: CreateTransactionRecord = {
       id: dto.idempotencyKey,
       idempotencyKey: dto.idempotencyKey,
+      userId: user.id,
       amountInCents: quote.amountInCents,
       subtotalInCents: quote.subtotalInCents,
       taxRate: quote.taxRate,
       taxInCents: quote.taxInCents,
       deliveryFeeInCents: quote.deliveryFeeInCents,
       reference,
-      customerEmail: dto.customerEmail.trim(),
+      customerEmail: user.email,
       customerData,
       currency,
       installments: dto.installments,
@@ -251,7 +257,7 @@ export class TransactionService {
       acceptPersonalAuth: dto.acceptPersonalAuth,
       amountInCents: quote.amountInCents,
       currency,
-      customerEmail: dto.customerEmail,
+      customerEmail: user.email,
       customerData,
       paymentMethod: {
         type: 'CARD',

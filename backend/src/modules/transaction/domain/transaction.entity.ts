@@ -16,6 +16,7 @@ export interface CustomerDataRecord {
 
 export class Transaction {
   id!: string;
+  userId?: string | null;
   amountInCents!: number;
   subtotalInCents!: number;
   taxRate!: number;

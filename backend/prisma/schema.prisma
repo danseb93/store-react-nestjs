@@ -18,6 +18,20 @@ model Product {
   updatedAt   DateTime @updatedAt
 }
 
+model User {
+  id           String        @id
+  fullName     String        @map("full_name") @db.VarChar(120)
+  email        String        @unique @db.VarChar(254)
+  phoneNumber  String        @map("phone_number") @db.VarChar(30)
+  legalId      String        @map("legal_id") @db.VarChar(30)
+  legalIdType  String        @map("legal_id_type") @db.VarChar(3)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  transactions Transaction[]
+
+  @@map("users")
+}
+
 model Transaction {
   id                 String            @id
   createdAt          DateTime          @default(now()) @map("created_at")
@@ -38,10 +52,14 @@ model Transaction {
   redirectUrl        String?           @map("redirect_url")
   paymentLinkId      String?           @map("payment_link_id")
   idempotencyKey     String?           @unique @map("idempotency_key")
+  userId             String?           @map("user_id")
   wompiTransactionId String?           @unique @map("wompi_transaction_id")
   statusMessage      String?           @map("status_message")
   items              TransactionItem[]
   delivery           Delivery?
+  user               User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
 }
 
 model TransactionItem {

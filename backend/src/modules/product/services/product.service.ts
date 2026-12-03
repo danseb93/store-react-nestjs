@@ -23,6 +23,24 @@ export class ProductService {
     return this.productFinderService.findById(id);
   }
 
+  async getStock(id: string) {
+    const product = await this.productFinderService.findById(id);
+    return {
+      productId: product.id,
+      quantity: product.quantity,
+      updatedAt: product.updatedAt,
+    };
+  }
+
+  async updateStock(id: string, quantity: number) {
+    const product = await this.productUpdaterService.update(id, { quantity });
+    return {
+      productId: product.id,
+      quantity: product.quantity,
+      updatedAt: product.updatedAt,
+    };
+  }
+
   create(dto: CreateProductDto) {
     return this.productCreatorService.create(dto);
   }

@@ -1,0 +1,15 @@
+export const DELIVERY_EXAMPLES = {
+  id: 'cm4delivery000001',
+  transactionId: '2a0ed191-69da-4492-a3c1-c5c427918e60',
+  status: 'READY' as const,
+  customerEmail: 'alex.customer@example.com',
+  recipientName: 'Alex Customer',
+  phoneNumber: '573001234567',
+  addressLine1: 'Calle 10 # 20-30',
+  addressLine2: 'Apartamento 502',
+  country: 'CO',
+  region: 'Cundinamarca',
+  city: 'Bogotá',
+  postalCode: '111111',
+  createdAt: '2026-12-02T10:00:00.000Z',
+};
