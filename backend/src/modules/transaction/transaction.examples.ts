@@ -5,7 +5,8 @@ export const TRANSACTION_EXAMPLES = {
   personalDataAuthUrl: 'https://wompi.co/personal-data.pdf',
   publicKey: 'pub_test_example',
   idempotencyKey: '2a0ed191-69da-4492-a3c1-c5c427918e60',
-  productId: 'clx9k2p4m000108l3a1b2c3d4',
+  userId: '550e8400-e29b-41d4-a716-446655440000',
+  productId: '550e8400-e29b-41d4-a716-446655440001',
   cardToken: 'tok_test_example',
   email: 'customer@example.com',
   customerData: {
@@ -16,5 +17,5 @@ export const TRANSACTION_EXAMPLES = {
   },
   transactionId: '2a0ed191-69da-4492-a3c1-c5c427918e60',
   reference: 'store-2a0ed191-69da-4492-a3c1-c5c427918e60',
-  amountInCents: 2010710,
+  amountInCents: 7355000,
 } as const;

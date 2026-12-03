@@ -1,6 +1,6 @@
 # Store API
 
-Backend de la tienda desarrollado con NestJS y TypeScript. Expone el estado de la API y operaciones CRUD para productos, persistidas con Prisma en PostgreSQL.
+Backend de la tienda desarrollado con NestJS y TypeScript. Expone CRUD de productos y usuarios, administración de stock y entregas, y checkout con Wompi. Prisma persiste los datos en PostgreSQL.
 
 ## Tecnologías
 
@@ -18,6 +18,8 @@ Backend de la tienda desarrollado con NestJS y TypeScript. Expone el estado de l
 - La API está disponible en `/api/v1`.
 - La documentación Swagger está disponible en `/docs` con autenticación básica.
 - El CRUD de productos está implementado en `/api/v1/products`.
+- Los perfiles de clientes se administran en `/api/v1/users`; las transacciones conservan una instantánea de los datos usados al comprar.
+- El stock se consulta y actualiza en `/api/v1/products/:id/stock`; el checkout reserva unidades de forma atómica.
 - El módulo `/api/v1/transactions` crea transacciones de tarjeta con Wompi, responde `PENDING` y permite consultar su estado desde el backend.
 - La cotización, el IVA (19 %) y el envío nacional se calculan en el servidor; cada intento reserva inventario antes de llamar a Wompi.
 - Los artículos y sus precios se guardan como instantánea; una entrega se genera solo después de la aprobación del pago.
@@ -27,20 +29,97 @@ Backend de la tienda desarrollado con NestJS y TypeScript. Expone el estado de l
 
 ## Endpoints
 
-| Método | Ruta | Descripción |
+| Método | Ruta | Contrato |
 |---|---|---|
 | `GET` | `/api/v1` | Estado general de la API |
-| `GET` | `/api/v1/products` | Obtener productos paginados; acepta `page`, `limit`, `name`, `minPrice` y `maxPrice` |
-| `GET` | `/api/v1/products/:id` | Obtener un producto por ID |
-| `POST` | `/api/v1/products` | Crear un producto |
-| `PATCH` | `/api/v1/products/:id` | Actualizar un producto |
+| `GET` | `/api/v1/products` | Lista paginada; filtros `page`, `limit`, `name`, `minPrice`, `maxPrice` |
+| `GET` | `/api/v1/products/:id` | Producto por ID |
+| `POST` | `/api/v1/products` | Crear producto: `name`, `description`, `quantity`, `price`, `images?` |
+| `PATCH` | `/api/v1/products/:id` | Actualizar parcialmente un producto |
 | `DELETE` | `/api/v1/products/:id` | Eliminar un producto |
-| `GET` | `/api/v1/transactions/acceptance` | Obtener contratos, enlaces y tokens vigentes de aceptación de Wompi |
+| `GET` | `/api/v1/products/:id/stock` | Consultar `{ productId, quantity, updatedAt }` |
+| `PATCH` | `/api/v1/products/:id/stock` | Establecer stock disponible: `{ "quantity": 12 }` |
+| `GET` | `/api/v1/users` | Lista paginada; filtros exactos `email` y parcial `fullName` |
+| `GET` | `/api/v1/users/by-email?email=...` | Buscar perfil por correo exacto (para reutilizarlo en checkout) |
+| `GET` | `/api/v1/users/:id` | Consultar perfil |
+| `POST` | `/api/v1/users` | Crear perfil: `fullName`, `email`, `phoneNumber`, `legalId`, `legalIdType` |
+| `PATCH` | `/api/v1/users/:id` | Actualizar parcialmente el perfil |
+| `DELETE` | `/api/v1/users/:id` | Eliminar perfil; conserva instantáneas de transacciones y desvincula `userId` |
+| `GET` | `/api/v1/transactions/acceptance` | Obtener contratos, enlaces, tokens vigentes y llave pública Wompi |
 | `POST` | `/api/v1/transactions/quote` | Cotizar artículos, IVA y envío nacional con precios y stock actuales |
-| `POST` | `/api/v1/transactions` | Crear una transacción de tarjeta; responde `202 Accepted` con estado `PENDING` |
-| `GET` | `/api/v1/transactions/:id` | Consultar desde el backend el estado actualizado de una transacción |
+| `POST` | `/api/v1/transactions` | Crear transacción de tarjeta; responde `202 Accepted` y `PENDING` |
+| `GET` | `/api/v1/transactions/:id` | Consultar desde el backend el estado actualizado y el `userId` asociado |
+| `GET` | `/api/v1/deliveries?page=1&limit=10&status=READY` | Lista paginada de entregas; filtro opcional por estado |
+| `GET` | `/api/v1/deliveries/:transactionId` | Consultar la entrega vinculada a una transacción aprobada |
+| `PATCH` | `/api/v1/deliveries/:transactionId/status` | Avanzar estado: `PREPARING`, `SHIPPED`, `DELIVERED` o `CANCELLED` |
 
-La documentación Swagger permite probar las operaciones desde `/docs`.
+Las respuestas exitosas siguen `{ statusCode, success, message, data }`; las listas incluyen `pagination`. Los errores usan el formato HTTP de Nest `{ statusCode, message, error }` (la validación incluye los mensajes de campo). DTOs y `ValidationPipe` validan cuerpos y consultas. Errores relevantes: `400` entrada inválida, `404` recurso inexistente, `409` correo duplicado, stock insuficiente, cotización vencida o transición de entrega no permitida; errores del proveedor Wompi se devuelven como `502`/`504`.
+
+Swagger interactivo: [`http://localhost:3000/docs`](http://localhost:3000/docs). El JSON OpenAPI está en [`http://localhost:3000/docs-json`](http://localhost:3000/docs-json). Ambos requieren `SWAGGER_USER` y `SWAGGER_PASSWORD` de `backend/.env`; no hay una instancia pública configurada en este repositorio.
+
+### Flujo y contrato de clientes
+
+1. Busca el perfil con `GET /api/v1/users/by-email?email=...`. Si no existe, créalo con `POST /api/v1/users`; si existe, actualízalo con `PATCH /api/v1/users/:id`. El email es único.
+2. Cotiza con `POST /api/v1/transactions/quote`.
+3. Envía `userId`, artículos, cotización, dirección de entrega y datos de pago a `POST /api/v1/transactions`. El servidor obtiene la identidad y correo vigentes del usuario y los guarda como instantánea junto con la dirección; cambios o eliminación posteriores del perfil no modifican transacciones anteriores.
+4. Cuando Wompi aprueba el pago, se genera la entrega con la instantánea de envío. La consulta de entrega devuelve `404` hasta que exista una entrega aprobada. Solo se permiten transiciones `READY → PREPARING → SHIPPED → DELIVERED`; `READY` y `PREPARING` también pueden pasar a `CANCELLED`.
+
+El esquema contiene PII y esta API no aplica autenticación/autorización en sus rutas REST. La autenticación básica de Swagger solo protege `/docs` y `/docs-json`, no las operaciones de usuarios, entregas o stock. Restringe esas rutas antes de exponer el servicio a Internet o usar datos reales.
+
+### Modelo de datos
+
+```mermaid
+erDiagram
+  USER o|--o{ TRANSACTION : "userId opcional"
+  TRANSACTION ||--|{ TRANSACTION_ITEM : contiene
+  TRANSACTION ||--o| DELIVERY : genera_al_aprobarse
+  PRODUCT {
+    string id PK
+    string name
+    string description
+    int quantity
+    float price
+    string[] images
+  }
+  USER {
+    string id PK
+    string fullName
+    string email UK
+    string phoneNumber
+    string legalId
+    string legalIdType
+  }
+  TRANSACTION {
+    string id PK
+    string userId FK
+    int amountInCents
+    string status
+    string customerEmail "instantánea"
+    json customerData "instantánea"
+    json shippingAddress "instantánea"
+  }
+  TRANSACTION_ITEM {
+    string id PK
+    string transactionId FK
+    string productId "referencia histórica"
+    string productName "instantánea"
+    int quantity
+    int unitPriceInCents
+    int lineTotalInCents
+  }
+  DELIVERY {
+    string id PK
+    string transactionId FK_UK
+    string status
+    string recipientName
+    string addressLine1
+    string addressLine2
+    string city
+    string region
+  }
+```
+
+`Product.quantity` representa unidades disponibles: la compra reserva cantidades antes de llamar a Wompi; los intentos terminales no aprobados liberan la reserva. `TransactionItem.productId` es una referencia histórica sin FK para conservar el detalle aunque se elimine un producto. `Transaction.userId` usa `ON DELETE SET NULL`; `customerEmail`, `customerData`, `shippingAddress`, artículos y entrega son instantáneas.
 
 ## Requisitos
 
@@ -69,6 +148,7 @@ cd backend
 npm install
 npx prisma generate
 npx prisma db push
+npm run db:seed
 npm run start:dev
 ```
 
@@ -111,27 +191,39 @@ Configura las credenciales de Wompi en `backend/.env` con llaves del entorno de 
 
 1. El UI solicita `GET /api/v1/transactions/acceptance`. La respuesta contiene los dos contratos de Wompi (enlaces y tokens) y la llave pública del comercio.
 2. El UI muestra ambos enlaces y requiere aceptación explícita e independiente de los dos documentos.
-3. El UI tokeniza la tarjeta directamente con Wompi usando la llave pública y el flujo JWE de Wompi (`GET /tokens/keys/tokenization` y `POST /tokens/cards`). PAN y CVC no deben enviarse a esta API, guardarse, registrarse en logs ni incluirse en analítica. El UI conserva únicamente el token de tarjeta para la solicitud de pago.
-4. Antes de mostrar el resumen, el UI envía los IDs/cantidades a `POST /api/v1/transactions/quote`. El backend devuelve el subtotal, el IVA (19 %), el envío nacional y el total exacto, todos en centavos; el UI muestra los valores del servidor.
-5. El UI envía `POST /api/v1/transactions` con el total cotizado, token de tarjeta, cuotas, email, IDs/cantidades, dirección de envío, tokens de aceptación y confirmaciones. El backend vuelve a calcular el total y rechaza la solicitud si la cotización cambió.
-6. El backend persiste el intento `PENDING`, reserva cantidades con actualizaciones condicionales atómicas y guarda los artículos, precios y datos de despacho antes de contactar a Wompi. La llave de idempotencia identifica al intento y se reutiliza sin iniciar un segundo cobro en reintentos.
-7. El UI consulta `GET /api/v1/transactions/:id`, que reconcilia el estado con Wompi por ID o referencia. Al aprobarse, se crea la entrega; al rechazarse, anularse o expirar, se libera la reserva de inventario. No se debe consultar Wompi directamente desde el navegador.
+3. Antes de pagar, busca el perfil con `GET /api/v1/users/by-email`; lo crea con `POST /api/v1/users` o lo actualiza con `PATCH /api/v1/users/:id`. El correo se normaliza en minúsculas.
+4. El UI tokeniza la tarjeta directamente con Wompi usando la llave pública y el flujo JWE de Wompi (`GET /tokens/keys/tokenization` y `POST /tokens/cards`). PAN y CVC no deben enviarse a esta API, guardarse, registrarse en logs ni incluirse en analítica. El UI conserva únicamente el token de tarjeta para la solicitud de pago.
+5. Antes de mostrar el resumen, el UI envía los IDs/cantidades a `POST /api/v1/transactions/quote`. El backend devuelve el subtotal, el IVA (19 %), el envío nacional y el total exacto, todos en centavos; el UI muestra los valores del servidor.
+6. El UI envía `POST /api/v1/transactions` con `userId`, total cotizado, token de tarjeta, cuotas, IDs/cantidades, dirección de envío, tokens de aceptación y confirmaciones. El backend obtiene los datos actuales del perfil, vuelve a calcular el total y rechaza la solicitud si la cotización cambió.
+7. El backend persiste el intento `PENDING`, reserva cantidades con actualizaciones condicionales atómicas y guarda instantáneas de usuario, dirección, artículos y precios antes de contactar a Wompi. La llave de idempotencia identifica al intento y se reutiliza sin iniciar un segundo cobro en reintentos.
+8. El UI consulta `GET /api/v1/transactions/:id`, que reconcilia el estado con Wompi por ID o referencia. Al aprobarse, se crea la entrega; al rechazarse, anularse o expirar, se libera la reserva de inventario. No se debe consultar Wompi directamente desde el navegador.
 
-El contrato de `/api/v1/transactions` es propio de la tienda y no es una copia del contrato de Wompi: `items` permite al servidor calcular el importe con precios confiables de Prisma; `expectedAmountInCents` debe coincidir con la cotización; `cardToken` e `installments` se convierten en `payment_method`; y la dirección camelCase se transforma a `shipping_address` con los nombres snake_case de Wompi. El país se fija en `CO` y las indicaciones opcionales se envían como `address_line_2`. Los tokens `acceptanceToken` y `acceptPersonalAuth` se envían a Wompi como `acceptance_token` y `accept_personal_auth`; `acceptedTerms` y `acceptedPersonalData` solo prueban que el usuario marcó ambas casillas y no se reenvían. La API propia responde un DTO normalizado dentro de `{ success, data }`, no la respuesta cruda de Wompi.
+El contrato de `/api/v1/transactions` es propio de la tienda y no es una copia del contrato de Wompi: `userId` identifica el perfil; `items` permite calcular el importe con precios confiables de Prisma; `expectedAmountInCents` debe coincidir con la cotización; `cardToken` e `installments` se convierten en `payment_method`; y la dirección camelCase se transforma a `shipping_address` con nombres snake_case de Wompi. El país se fija en `CO` y las indicaciones opcionales se envían como `address_line_2`. Los datos personales se leen del usuario y se copian a la transacción como instantánea; una actualización posterior del perfil no altera compras previas. Los tokens `acceptanceToken` y `acceptPersonalAuth` se envían a Wompi como `acceptance_token` y `accept_personal_auth`; `acceptedTerms` y `acceptedPersonalData` solo prueban que el usuario marcó ambas casillas y no se reenvían. La API propia responde un DTO normalizado dentro de `{ success, data }`, no la respuesta cruda de Wompi.
+
+Ejemplo de creación o actualización del perfil en `POST /api/v1/users`:
+
+```json
+{
+  "fullName": "Pepe Perez",
+  "email": "customer@example.com",
+  "phoneNumber": "573109999999",
+  "legalId": "1234567890",
+  "legalIdType": "CC"
+}
+```
 
 Ejemplo del cuerpo de `POST /api/v1/transactions`:
 
 ```json
 {
   "idempotencyKey": "2a0ed191-69da-4492-a3c1-c5c427918e60",
-  "expectedAmountInCents": 127000,
+  "userId": "550e8400-e29b-41d4-a716-446655440000",
+  "expectedAmountInCents": 7355000,
   "items": [
-    { "productId": "clx9k2p4m000108l3a1b2c3d4", "quantity": 1 }
+    { "productId": "550e8400-e29b-41d4-a716-446655440001", "quantity": 1 }
   ],
   "shippingAddress": {
     "country": "CO",
-    "recipientName": "Pepe Perez",
-    "phone": "573109999999",
     "addressLine": "Calle 34 # 56 - 78",
     "city": "Bogotá",
     "department": "Cundinamarca",
@@ -147,7 +239,7 @@ Ejemplo del cuerpo de `POST /api/v1/transactions`:
 }
 ```
 
-`idempotencyKey` debe ser un UUID nuevo por intento de compra y reutilizarse cuando el UI reintente la misma solicitud. La referencia de Wompi se deriva de esa llave. El esquema persiste la dirección, los artículos con nombre/precio/cantidad y una entrega al aprobarse; no persiste el token de tarjeta ni datos PAN/CVC. Esta integración crea transacciones únicamente con `CARD`; los campos del método de pago y su token no se guardan, solo el tipo y las cuotas.
+El `userId` del ejemplo debe reemplazarse por el ID devuelto al crear/buscar al cliente. Con el seed, el total de una unidad del primer producto es `7355000` centavos (COP 45.000 + IVA COP 8.550 + envío COP 20.000). `idempotencyKey` debe ser un UUID nuevo por intento de compra y reutilizarse cuando el UI reintente la misma solicitud. La referencia de Wompi se deriva de esa llave. El esquema persiste el usuario vinculado, la dirección, los artículos con nombre/precio/cantidad y una entrega al aprobarse; no persiste el token de tarjeta ni datos PAN/CVC. Esta integración crea transacciones únicamente con `CARD`; los campos del método de pago y su token no se guardan, solo el tipo y las cuotas.
 
 ### Alcance PCI DSS
 
@@ -173,7 +265,10 @@ npm run test:cov    # Generar cobertura
 ```bash
 npx prisma generate
 npx prisma db push
+npm run db:seed
 npx prisma studio
 ```
 
-`npx prisma db push` es el procedimiento representado por el proyecto actual; no existe una carpeta `prisma/migrations`.
+`npm run db:seed` inserta o restablece cinco productos con IDs estables, descripciones, precios, imágenes públicas y cantidades conocidas. Puede ejecutarse repetidamente; actualiza esos productos a los valores base, por lo que restablece el stock de prueba. Está bloqueado en `NODE_ENV=production`. Configura primero `backend/.env` a partir de `.env.example`. `npx prisma db push` es el procedimiento de esquema actual; aún no existe una carpeta `prisma/migrations`.
+
+IDs del seed: `550e8400-e29b-41d4-a716-446655440001` a `550e8400-e29b-41d4-a716-446655440005`. El último producto inicia con stock cero para probar conflictos de inventario.

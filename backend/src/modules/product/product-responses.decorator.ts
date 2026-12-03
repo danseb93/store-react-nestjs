@@ -4,14 +4,21 @@ import {
   CreateProductResponseDto,
   GetProductResponseDto,
   GetProductsResponseDto,
+  StockResponseDto,
   UpdateProductResponseDto,
 } from './dto/product.dto';
 
 export function ApiProductResponses(
-  type: 'create' | 'get' | 'list' | 'update' | 'delete',
+  type: 'create' | 'get' | 'list' | 'update' | 'delete' | 'stock',
 ) {
   const successResponse =
-    type === 'create'
+    type === 'stock'
+      ? ApiResponse({
+          status: HttpStatus.OK,
+          description: 'Product stock retrieved or updated successfully',
+          type: StockResponseDto,
+        })
+      : type === 'create'
       ? ApiResponse({
           status: HttpStatus.CREATED,
           description: 'Product created successfully',

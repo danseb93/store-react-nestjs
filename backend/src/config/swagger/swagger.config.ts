@@ -1,6 +1,5 @@
 import { INestApplication } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { Paths, SecurityRequirement } from './swagger.interfaces';
 import basicAuth from 'express-basic-auth';
 import { ConfigService } from '@nestjs/config';
 import { RequestHandler, Request, Response } from 'express';
@@ -50,40 +49,15 @@ de checkout e integración con pasarela de pago en modo sandbox.
       'daniel.seb93@gmail.com',
     )
 
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-        name: 'Authorization',
-        description: 'Please enter token',
-        in: 'header',
-      },
-      'bearer',
-    )
-
     .addTag('App', 'General application endpoints and health checks')
     .addTag('Products', 'Product management and catalog')
     .addTag('Transactions', 'Transaction management and payment processing')
+    .addTag('Users', 'Customer profile management')
+    .addTag('Deliveries', 'Approved transaction delivery management')
 
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-
-  const paths = document.paths as Paths;
-
-  for (const path of Object.values(paths)) {
-    for (const method of Object.values(path)) {
-      if (method) {
-        if (
-          !method.security ||
-          !method.security.some((s: SecurityRequirement) => 'Public' in s)
-        ) {
-          method.security = [{ bearer: [] }];
-        }
-      }
-    }
-  }
 
   app.getHttpAdapter().get('/docs-json', (req: Request, res: Response) => {
     res.setHeader('Content-Type', 'application/json');

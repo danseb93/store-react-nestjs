@@ -18,6 +18,8 @@ import {
   GetProductsQueryDto,
   GetProductResponseDto,
   GetProductsResponseDto,
+  StockResponseDto,
+  UpdateStockDto,
   UpdateProductDto,
   UpdateProductResponseDto,
 } from './dto/product.dto';
@@ -45,6 +47,35 @@ export class ProductController {
         total,
         totalPages: Math.ceil(total / pagination.limit),
       },
+    };
+  }
+
+  @Get(':id/stock')
+  @ApiOperation({ summary: 'Get available stock for a product' })
+  @ApiProductResponses('stock')
+  async getStock(@Param('id') id: string): Promise<StockResponseDto> {
+    const data = await this.productService.getStock(id);
+    return {
+      statusCode: HttpStatus.OK,
+      success: true,
+      message: 'Product stock retrieved successfully',
+      data,
+    };
+  }
+
+  @Patch(':id/stock')
+  @ApiOperation({ summary: 'Set available stock for a product' })
+  @ApiProductResponses('stock')
+  async updateStock(
+    @Param('id') id: string,
+    @Body() dto: UpdateStockDto,
+  ): Promise<StockResponseDto> {
+    const data = await this.productService.updateStock(id, dto.quantity);
+    return {
+      statusCode: HttpStatus.OK,
+      success: true,
+      message: 'Product stock updated successfully',
+      data,
     };
   }
 

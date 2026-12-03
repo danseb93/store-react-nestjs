@@ -1,15 +1,22 @@
 import { EncryptJWT, importSPKI } from 'jose'
-import { apiGet, apiPost } from '../../../shared/api/api-client'
+import {
+  apiGet,
+  apiPatch,
+  apiPost,
+  ApiRequestError,
+} from '../../../shared/api/api-client'
 import type {
   AcceptanceResponse,
   CheckoutQuoteResponse,
   CreateTransactionResponse,
   GetTransactionResponse,
+  UserResponse,
 } from '../interfaces/checkout-api.interface'
 import type {
   CardDetails,
   CheckoutQuote,
   CreateTransactionPayload,
+  CreateCustomerProfile,
   Transaction,
   WompiAcceptance,
 } from '../types/checkout.types'
@@ -18,6 +25,39 @@ const WOMPI_API_URL = (
   import.meta.env.VITE_WOMPI_API_URL || 'https://sandbox.wompi.co/v1'
 ).replace(/\/+$/, '')
 const WOMPI_PUBLIC_KEY = import.meta.env.VITE_WOMPI_PUBLIC_KEY?.trim()
+
+export async function saveCheckoutUser(
+  profile: CreateCustomerProfile,
+): Promise<string> {
+  const normalizedEmail = profile.email.trim().toLowerCase()
+  let existingId: string | null = null
+
+  try {
+    const existing = await apiGet<UserResponse>('/users/by-email', {
+      email: normalizedEmail,
+    })
+    if (!existing.success || !existing.data?.id) {
+      throw new Error('La API no devolvió el perfil del cliente.')
+    }
+    existingId = existing.data.id
+  } catch (error: unknown) {
+    if (!(error instanceof ApiRequestError) || error.status !== 404) throw error
+  }
+
+  const body: CreateCustomerProfile = {
+    ...profile,
+    email: normalizedEmail,
+  }
+  const response = existingId
+    ? await apiPatch<UserResponse>(`/users/${encodeURIComponent(existingId)}`, body)
+    : await apiPost<UserResponse>('/users', body)
+
+  if (!response.success || !response.data?.id) {
+    throw new Error('La API no devolvió el perfil del cliente guardado.')
+  }
+
+  return response.data.id
+}
 
 function getWompiPublicKey(): string {
   if (!WOMPI_PUBLIC_KEY) {
