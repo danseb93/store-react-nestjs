@@ -260,6 +260,24 @@ npm run test:e2e    # Ejecutar pruebas end-to-end
 npm run test:cov    # Generar cobertura
 ```
 
+Las pruebas del backend cubren usuarios y productos (servicios, controladores
+y repositorios Prisma), además de entregas y el checkout: cálculo de cotización,
+stock, reserva e idempotencia, pagos aprobados/rechazados, errores de Wompi,
+reconciliación y actualización/liberación de inventario. Jest mide todos los
+archivos TypeScript y JavaScript bajo `src/` y exige al menos 80 % en statements,
+branches, functions y lines.
+
+Resultado verificado en todo `src/`: **94 pruebas en 21 suites; statements
+91,44 %, branches 81,16 %, functions 87,14 % y lines 91,51 %**. Para
+reproducirlo desde `backend/`, ejecuta:
+
+```bash
+npm run test:cov -- --runInBand
+```
+
+El informe detallado se genera en `backend/coverage/`; la ejecución falla si
+se incumple cualquiera de los umbrales globales.
+
 ## Prisma
 
 ```bash

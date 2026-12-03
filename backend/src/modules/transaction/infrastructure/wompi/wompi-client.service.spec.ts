@@ -137,4 +137,97 @@ describe('WompiClientService', () => {
       'https://sandbox.wompi.co/v1/transactions?reference=store-stable-reference',
     );
   });
+
+  it('maps rejected provider responses to a gateway error', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ error: 'declined' }), { status: 503 }),
+    );
+    const configService = {
+      get: jest.fn().mockReturnValue('https://sandbox.wompi.co/v1'),
+      getOrThrow: jest.fn().mockReturnValue('prv_test_example'),
+    } as unknown as ConfigService;
+    const client = new WompiClientService(configService);
+
+    await expect(client.getTransaction('provider-transaction')).rejects.toThrow(
+      'Wompi request failed with status 503',
+    );
+  });
+
+  it('distinguishes a Wompi timeout from a general connection failure', async () => {
+    const configService = {
+      get: jest.fn().mockReturnValue('https://sandbox.wompi.co/v1'),
+      getOrThrow: jest.fn().mockReturnValue('prv_test_example'),
+    } as unknown as ConfigService;
+
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(
+      Object.assign(new Error('request timeout'), { name: 'TimeoutError' }),
+    );
+    await expect(
+      new WompiClientService(configService).getTransaction('provider-transaction'),
+    ).rejects.toThrow('Wompi request timed out');
+
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+    await expect(
+      new WompiClientService(configService).getTransaction('provider-transaction'),
+    ).rejects.toThrow('Unable to connect to Wompi');
+  });
+
+  it('rejects malformed or unknown provider transaction data', async () => {
+    const configService = {
+      get: jest.fn().mockReturnValue('https://sandbox.wompi.co/v1'),
+      getOrThrow: jest.fn().mockReturnValue('prv_test_example'),
+    } as unknown as ConfigService;
+    const client = new WompiClientService(configService);
+
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('not json', { status: 200 }),
+    );
+    await expect(client.getTransaction('provider-transaction')).rejects.toThrow(
+      'Wompi returned an invalid response',
+    );
+
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: {
+            id: 'provider-transaction',
+            reference: 'store-reference',
+            created_at: '2026-12-02T10:00:00.000Z',
+            amount_in_cents: 5000,
+            currency: 'COP',
+            status: 'UNKNOWN',
+          },
+        }),
+        { status: 200 },
+      ),
+    );
+    await expect(client.getTransaction('provider-transaction')).rejects.toThrow(
+      'Wompi returned an unknown transaction status',
+    );
+  });
+
+  it('rejects ambiguous provider search results for a reference', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: [
+            { reference: 'store-reference' },
+            { reference: 'store-reference' },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    const configService = {
+      get: jest.fn().mockReturnValue('https://sandbox.wompi.co/v1'),
+      getOrThrow: jest.fn().mockReturnValue('prv_test_example'),
+    } as unknown as ConfigService;
+    const client = new WompiClientService(configService);
+
+    await expect(
+      client.getTransactionByReference('store-reference'),
+    ).rejects.toThrow(
+      'Wompi returned multiple transactions for the same reference',
+    );
+  });
 });

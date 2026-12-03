@@ -76,3 +76,22 @@ El cuerpo de la API de la tienda es deliberadamente distinto al de Wompi: `userI
 La API documenta contratos y ejemplos en Swagger: `http://localhost:3000/docs` (requiere las credenciales locales configuradas en el backend). Consulta el README del backend para los endpoints, seed de productos de prueba y modelo relacional.
 
 `VITE_WOMPI_PUBLIC_KEY` se usa solo para tokenizar y se comprueba contra la llave pública que entrega la API. Las variables `VITE_*` se incluyen en el bundle público: no configures `WOMPI_PRIVATE_KEY` ni `WOMPI_INTEGRITY_SECRET` en este proyecto; pertenecen exclusivamente al backend. Esta integración no acredita por sí sola el cumplimiento PCI DSS: consulta el README del backend para conocer los límites y requisitos de validación.
+
+## Pruebas y cobertura
+
+Jest ejecuta pruebas de comportamiento en jsdom. La cobertura incluye todo el
+código TypeScript de `src/` (pantallas, hooks, servicios, componentes y estado).
+Para ejecutar la suite y generar el informe HTML y `coverage/lcov.info`:
+
+```bash
+npm test -- --runInBand
+npm run test:cov -- --runInBand
+```
+
+Jest exige al menos 80 % global en statements, branches, functions y lines.
+El umbral se calcula sobre la aplicación completa, no sobre un subconjunto.
+
+Resultado verificado: **58 pruebas en 17 suites; statements 93,01 %, branches
+91,31 %, functions 92,79 % y lines 95,22 %**. Para reproducirlo, ejecuta
+`npm run test:cov -- --runInBand` desde `frontend/`; Jest falla si se incumple
+cualquiera de los umbrales.

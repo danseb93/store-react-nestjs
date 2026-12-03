@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { Delivery } from '../domain/delivery.entity';
 import { DeliveryRepository } from '../domain/delivery.repository';
 import { DeliveryService } from './delivery.service';
@@ -47,6 +48,13 @@ describe('DeliveryService', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it('returns the current delivery when the requested state is already set', async () => {
+    await expect(
+      service.updateStatus('transaction-1', 'READY'),
+    ).resolves.toEqual(readyDelivery);
+    expect(repository.transitionStatus.mock.calls).toHaveLength(0);
+  });
+
   it('returns a not-found error until an approved transaction has a delivery', async () => {
     repository.findByTransactionId.mockResolvedValue(null);
 
@@ -65,5 +73,37 @@ describe('DeliveryService', () => {
     await expect(
       service.updateStatus('transaction-1', 'PREPARING'),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('accepts a concurrent transition when a reread confirms the requested state', async () => {
+    const preparing = { ...readyDelivery, status: 'PREPARING' as const };
+    repository.findByTransactionId
+      .mockResolvedValueOnce(readyDelivery)
+      .mockResolvedValueOnce(preparing);
+    repository.transitionStatus.mockResolvedValue(null);
+
+    await expect(
+      service.updateStatus('transaction-1', 'PREPARING'),
+    ).resolves.toEqual(preparing);
+  });
+
+  it('maps Prisma delete races to not found and lists deliveries', async () => {
+    repository.findAll.mockResolvedValue({
+      deliveries: [readyDelivery],
+      total: 1,
+    });
+    await expect(
+      service.findAll({ page: 1, limit: 10 }),
+    ).resolves.toEqual({ deliveries: [readyDelivery], total: 1 });
+
+    repository.transitionStatus.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('Record not found', {
+        code: 'P2025',
+        clientVersion: '7.10.1',
+      }),
+    );
+    await expect(
+      service.updateStatus('transaction-1', 'PREPARING'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });
