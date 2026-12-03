@@ -15,6 +15,8 @@ export type CheckoutStep =
   | 'summary'
   | 'status'
 
+export type PaymentProgress = 'processing' | 'validating' | null
+
 export interface CheckoutDialogProps {
   items: CartItem[]
   onClose: () => void

@@ -21,6 +21,7 @@ import type {
 import type {
   CheckoutStep,
   DeliveryForm,
+  PaymentProgress,
   PaymentForm,
 } from '../interfaces/checkout-ui.interface'
 import { useCheckoutAcceptance } from './useCheckoutAcceptance'
@@ -30,6 +31,10 @@ import {
   clearCheckoutRecovery,
   saveCheckoutRecovery,
 } from '../../../shared/store/checkoutRecoverySlice'
+import {
+  clearCheckoutDraft,
+  patchCheckoutDraft,
+} from '../../../shared/store/checkoutDraftSlice'
 import { useAppDispatch, useAppSelector } from '../../../shared/store/hooks'
 
 export const EMPTY_DELIVERY: DeliveryForm = {
@@ -70,20 +75,31 @@ export function useCheckout(
 ) {
   const dispatch = useAppDispatch()
   const recovery = useAppSelector((state) => state.checkoutRecovery)
+  const checkoutDraft = useAppSelector((state) => state.checkoutDraft)
   const recoveryTransactionId = recovery?.transactionId
   const recoveryIdempotencyKey = recovery?.idempotencyKey
   const [step, setStep] = useState<CheckoutStep>(
     recovery ? 'status' : 'identification',
   )
-  const [delivery, setDelivery] = useState<DeliveryForm>(EMPTY_DELIVERY)
-  const [form, setForm] = useState<PaymentForm>(EMPTY_PAYMENT)
+  const [delivery, setDelivery] = useState<DeliveryForm>(
+    () => checkoutDraft?.delivery ?? EMPTY_DELIVERY,
+  )
+  const [form, setForm] = useState<PaymentForm>(() => ({
+    ...EMPTY_PAYMENT,
+    installments: checkoutDraft?.installments ?? '1',
+  }))
   const acceptanceState = useCheckoutAcceptance()
-  const [acceptedTerms, setAcceptedTerms] = useState(false)
-  const [acceptedPersonalData, setAcceptedPersonalData] = useState(false)
+  const [acceptedTerms, setAcceptedTermsState] = useState(
+    () => checkoutDraft?.acceptedTerms ?? false,
+  )
+  const [acceptedPersonalData, setAcceptedPersonalDataState] = useState(
+    () => checkoutDraft?.acceptedPersonalData ?? false,
+  )
   const [transaction, setTransaction] = useState<Transaction | null>(null)
   const [quote, setQuote] = useState<CheckoutQuote | null>(null)
   const [isLoadingQuote, setIsLoadingQuote] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [paymentProgress, setPaymentProgress] = useState<PaymentProgress>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [recoveryError, setRecoveryError] = useState<string | null>(null)
   const [isRecovering, setIsRecovering] = useState(Boolean(recovery))
@@ -154,10 +170,24 @@ export function useCheckout(
 
   function updateDelivery<Key extends keyof DeliveryForm>(key: Key, value: DeliveryForm[Key]) {
     setDelivery((current) => ({ ...current, [key]: value }))
+    dispatch(patchCheckoutDraft({ delivery: { [key]: value } }))
   }
 
   function updatePayment<Key extends keyof PaymentForm>(key: Key, value: PaymentForm[Key]) {
     setForm((current) => ({ ...current, [key]: value }))
+    if (key === 'installments') {
+      dispatch(patchCheckoutDraft({ [key]: value }))
+    }
+  }
+
+  function setAcceptedTerms(value: boolean) {
+    setAcceptedTermsState(value)
+    dispatch(patchCheckoutDraft({ acceptedTerms: value }))
+  }
+
+  function setAcceptedPersonalData(value: boolean) {
+    setAcceptedPersonalDataState(value)
+    dispatch(patchCheckoutDraft({ acceptedPersonalData: value }))
   }
 
   function handleIdentificationSubmit(event: FormEvent<HTMLFormElement>) {
@@ -213,6 +243,8 @@ export function useCheckout(
     }
     setFormError(null)
     setIsSubmitting(true)
+    setPaymentProgress('processing')
+    setStep('status')
     const card: CardDetails = {
       number: form.cardNumber,
       cvc: form.cvc,
@@ -230,7 +262,9 @@ export function useCheckout(
         legalIdType: delivery.legalIdType,
       })
       const cardToken = await tokenizeCard(card)
+      setPaymentProgress('validating')
       setForm(EMPTY_PAYMENT)
+      dispatch(patchCheckoutDraft({ installments: '1' }))
       transactionRequestStarted = true
       dispatch(
         saveCheckoutRecovery({
@@ -259,6 +293,7 @@ export function useCheckout(
         acceptedPersonalData: true,
       })
       setTransaction(created)
+      setPaymentProgress(null)
       setStep('status')
       if (created.status === 'APPROVED') onPaymentApproved()
     } catch (error: unknown) {
@@ -278,6 +313,7 @@ export function useCheckout(
         }
       } else {
         setFormError(getCheckoutErrorMessage(error))
+        setPaymentProgress(null)
         setStep('payment')
       }
     } finally {
@@ -295,12 +331,14 @@ export function useCheckout(
     setTransaction(null)
     setRecoveryError(null)
     setIsRecovering(false)
+    setPaymentProgress(null)
     setIdempotencyKey(recovery?.idempotencyKey ?? idempotencyKey)
     setStep('identification')
   }
 
   function finishCheckout() {
     dispatch(clearCheckoutRecovery())
+    dispatch(clearCheckoutDraft())
   }
 
   const isPending =
@@ -313,6 +351,7 @@ export function useCheckout(
     acceptanceError: acceptanceState.error,
     acceptedTerms, setAcceptedTerms,
     acceptedPersonalData, setAcceptedPersonalData, transaction, isSubmitting,
+    paymentProgress,
     formError, setFormError,
     pollError: polling.error,
     retryPolling: polling.retry,

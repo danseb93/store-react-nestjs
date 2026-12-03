@@ -109,6 +109,7 @@ function setCheckout(overrides: Record<string, unknown> = {}) {
     setStep: jest.fn(),
     quote,
     isSubmitting: false,
+    paymentProgress: null,
     handleConfirmPayment: jest.fn(),
     transaction: null,
     pollError: null,
@@ -145,6 +146,7 @@ describe('checkout UI components', () => {
       />,
     )
     expect(screen.getByText('Ceramic mug')).toBeInTheDocument()
+    expect(screen.queryByText('El total final se calcula en el servidor antes del cobro.')).toBeNull()
     expect(screen.getByText('Total estimado')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Quitar una unidad de Ceramic mug' }))
     expect(onUpdateQuantity).toHaveBeenCalledWith('mug', 1)
@@ -258,12 +260,21 @@ describe('checkout UI components', () => {
     fireEvent.change(screen.getByPlaceholderText('0000 0000 0000 0000'), {
       target: { value: '4111 1111 1111 1112' },
     })
+    fireEvent.change(screen.getByPlaceholderText('0000 0000 0000 0000'), {
+      target: { value: '41111111111111123456' },
+    })
+    expect(callbacks.onChange).toHaveBeenLastCalledWith('cardNumber', '4111111111111112')
     fireEvent.change(screen.getByLabelText('Mes'), { target: { value: '1x2' } })
     fireEvent.change(screen.getByLabelText('Cuotas'), { target: { value: '3' } })
     fireEvent.click(screen.getByLabelText(/Acepto los/))
     expect(callbacks.onChange).toHaveBeenCalledWith('cardNumber', '4111111111111112')
     expect(callbacks.onChange).toHaveBeenCalledWith('expirationMonth', '12')
     expect(callbacks.onChange).toHaveBeenCalledWith('installments', '3')
+    fireEvent.change(screen.getByLabelText('Nombre en la tarjeta'), {
+      target: { value: 'Ada Buyer 2!' },
+    })
+    expect(callbacks.onChange).toHaveBeenCalledWith('cardHolder', 'Ada Buyer ')
+    expect(screen.queryByText('Usa una tarjeta de prueba válida para el entorno sandbox de Wompi.')).toBeNull()
     expect(callbacks.onAcceptedTermsChange).toHaveBeenCalledWith(true)
     fireEvent.click(screen.getByLabelText(/Autorizo el tratamiento/))
     expect(callbacks.onAcceptedPersonalDataChange).toHaveBeenCalledWith(true)
@@ -310,6 +321,8 @@ describe('checkout UI components', () => {
       ),
     ).toBeInTheDocument()
     expect(screen.getByText('Ceramic mug')).toBeInTheDocument()
+    expect(screen.queryByText('El servidor valida este importe antes de enviar el pago a Wompi.')).toBeNull()
+    expect(screen.queryByText(/Los datos de la tarjeta se tokenizan/)).toBeNull()
     expect(screen.getByText('Check the address')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Confirmar y pagar/ }))
     expect(onConfirm).toHaveBeenCalledTimes(1)
@@ -355,6 +368,8 @@ describe('checkout UI components', () => {
     setCheckout({ step: 'status', transaction, isFinal: false, isPending: true })
     rerender(<CheckoutDialog {...props} />)
     expect(screen.getByText(/Wompi está procesando la transacción/)).toBeInTheDocument()
+    expect(screen.getByText('Validando su pago')).toBeInTheDocument()
+    expect(screen.queryByText(/No vuelvas a enviar/)).toBeNull()
     fireEvent.click(container.firstChild!)
     expect(onClose).toHaveBeenCalledTimes(2)
 
@@ -383,5 +398,21 @@ describe('checkout UI components', () => {
       expect(screen.getByText(/Consultando el estado de la transacción/)).toBeInTheDocument(),
     )
     expect(screen.queryByRole('button', { name: 'Consultar nuevamente' })).toBeNull()
+  })
+
+  it('shows processing and validation messages during payment submission', () => {
+    const onClose = jest.fn()
+    const props = { items: cartItems, onClose, onPaymentApproved: jest.fn() }
+    setCheckout({
+      step: 'status',
+      isSubmitting: true,
+      paymentProgress: 'processing',
+    })
+    const { rerender } = render(<CheckoutDialog {...props} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Procesando pago')
+
+    setCheckout({ step: 'status', isSubmitting: true, paymentProgress: 'validating' })
+    rerender(<CheckoutDialog {...props} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Validando su pago')
   })
 })

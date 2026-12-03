@@ -20,7 +20,7 @@ export function getCardBrand(cardNumber: string): CardBrand {
 
 export function isValidCardNumber(cardNumber: string): boolean {
   const digits = cardNumber.replace(/\D/g, '')
-  if (digits.length < 13 || digits.length > 19) return false
+  if (digits.length < 13 || digits.length > 16) return false
 
   let sum = 0
   let shouldDouble = false
@@ -38,7 +38,7 @@ export function isValidCardNumber(cardNumber: string): boolean {
 }
 
 export function isValidCardHolder(cardHolder: string): boolean {
-  return cardHolder.trim().length >= 5
+  return cardHolder.trim().length >= 5 && /^[\p{L} ]+$/u.test(cardHolder.trim())
 }
 
 export function isValidExpiry(monthValue: string, yearValue: string): boolean {

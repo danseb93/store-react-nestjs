@@ -116,6 +116,12 @@ La API documenta contratos y ejemplos en Swagger: `http://localhost:3000/docs` (
 
 El frontend no necesita credenciales de Wompi: el backend conserva las llaves y secretos para comunicarse con el proveedor. Las variables `VITE_*` se incluyen en el bundle público. El envío del JWE a la API no certifica ni determina el alcance PCI DSS: consulta el README del backend y valida el diseño con Wompi/adquirente.
 
+El carrito, la recuperación de una transacción y el borrador de checkout se
+conservan en Redux y `localStorage` para que los datos de identificación y
+entrega no se pierdan al cerrar el checkout. El borrador no incluye los datos
+del formulario de tarjeta (nombre, número, vencimiento ni CVC); solo permanecen
+en memoria durante el flujo de pago.
+
 ## Pruebas y cobertura
 
 Jest ejecuta pruebas de comportamiento en jsdom. La cobertura incluye todo el
