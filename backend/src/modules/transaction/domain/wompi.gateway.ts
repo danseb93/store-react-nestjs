@@ -39,6 +39,8 @@ export interface CreateWompiTransaction {
 
 export interface WompiGateway {
   getAcceptanceTerms(): Promise<AcceptanceTerms>;
+  getTokenizationPublicKey(): Promise<string>;
+  tokenizeEncryptedCard(payload: string): Promise<string>;
   createTransaction(data: CreateWompiTransaction): Promise<WompiTransaction>;
   getTransaction(id: string): Promise<WompiTransaction>;
   getTransactionByReference(

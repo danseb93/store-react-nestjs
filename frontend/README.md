@@ -15,15 +15,14 @@ Configura las variables locales en `.env` (puedes partir de `.env.example`):
 
 ```env
 VITE_API_URL=http://localhost:3000/api/v1
-VITE_WOMPI_API_URL=https://sandbox.wompi.co/v1
 VITE_WOMPI_PUBLIC_KEY=pub_test_...
 ```
 
-La llave pública debe coincidir con `WOMPI_PUBLIC_KEY` del backend y la URL debe
-corresponder al ambiente de esas llaves. Para producción, usa
-`https://production.wompi.co/v1` y llaves `prod`. Vite carga `.env` al iniciar;
-reinicia `npm run dev` después de modificarlo. También puedes validar el código
-con `npm run lint` y crear la versión de producción con `npm run build`.
+La llave pública debe coincidir con `WOMPI_PUBLIC_KEY` del backend. La API del
+backend elige el ambiente de Wompi mediante `WOMPI_API_BASE_URL`. Vite carga
+`.env` al iniciar; reinicia `npm run dev` después de modificarlo. También
+puedes validar el código con `npm run lint` y crear la versión de producción
+con `npm run build`.
 
 ## Estructura
 
@@ -67,7 +66,7 @@ El catálogo permite agregar productos al carrito y pagar con tarjeta usando Wom
 
 1. El checkout recopila primero los datos de entrega (nombre, teléfono con código de país, dirección, ciudad, departamento y código postal; el país es Colombia), después los datos de pago, muestra el resumen y finalmente el estado de la transacción. La dirección se guarda con la transacción; el carrito se conserva en el navegador.
 2. El checkout obtiene desde la API los enlaces y tokens vigentes de aceptación, junto con la llave pública (`GET /api/v1/transactions/acceptance`), y presenta ambas aceptaciones por separado.
-3. Los datos de tarjeta se cifran en el navegador como JWE (RSA-OAEP-256 y A256GCM) y se envían directamente a Wompi para tokenización. PAN y CVC no se envían a la API de la tienda ni se guardan en almacenamiento local.
+3. El navegador obtiene la llave JWE de Wompi a través de `GET /api/v1/transactions/tokenization-key`, cifra la tarjeta localmente (RSA-OAEP-256 y A256GCM) y envía solo el JWE a `POST /api/v1/transactions/tokenize-card`. El backend lo reenvía a Wompi sin descifrarlo, guardarlo ni registrarlo. PAN y CVC en texto claro no se envían a la API de la tienda.
 4. Antes de pagar, el checkout busca el perfil por email y lo crea o actualiza mediante `/api/v1/users`. Luego la API recibe `userId`, token, cuotas, dirección de entrega, aceptación y productos/cantidades. El backend toma una instantánea del perfil y de la dirección, calcula el total desde la base de datos, firma y crea una transacción `CARD` en Wompi; transforma la dirección camelCase del checkout al objeto `shipping_address` snake_case de Wompi.
 5. El frontend muestra `PENDING` y consulta el estado mediante la API propia; no consulta Wompi directamente para verificar el pago.
 
@@ -75,7 +74,7 @@ El cuerpo de la API de la tienda es deliberadamente distinto al de Wompi: `userI
 
 La API documenta contratos y ejemplos en Swagger: `http://localhost:3000/docs` (requiere las credenciales locales configuradas en el backend). Consulta el README del backend para los endpoints, seed de productos de prueba y modelo relacional.
 
-`VITE_WOMPI_PUBLIC_KEY` se usa solo para tokenizar y se comprueba contra la llave pública que entrega la API. Las variables `VITE_*` se incluyen en el bundle público: no configures `WOMPI_PRIVATE_KEY` ni `WOMPI_INTEGRITY_SECRET` en este proyecto; pertenecen exclusivamente al backend. Esta integración no acredita por sí sola el cumplimiento PCI DSS: consulta el README del backend para conocer los límites y requisitos de validación.
+`VITE_WOMPI_PUBLIC_KEY` se comprueba contra la llave pública que entrega la API. Las variables `VITE_*` se incluyen en el bundle público: no configures `WOMPI_PRIVATE_KEY` ni `WOMPI_INTEGRITY_SECRET` en este proyecto; pertenecen exclusivamente al backend. El envío del JWE a la API no certifica ni determina el alcance PCI DSS: consulta el README del backend y valida el diseño con Wompi/adquirente.
 
 ## Pruebas y cobertura
 

@@ -6,6 +6,59 @@ describe('WompiClientService', () => {
     jest.restoreAllMocks();
   });
 
+  it('fetches the tokenization key from Wompi using the merchant public key', async () => {
+    const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({ data: { publicKey: 'wompi-encryption-key' } }),
+        { status: 200 },
+      ),
+    );
+    const configService = {
+      get: jest.fn().mockReturnValue('https://sandbox.wompi.co/v1'),
+      getOrThrow: jest.fn().mockReturnValue('pub_test_example'),
+    } as unknown as ConfigService;
+    const client = new WompiClientService(configService);
+
+    await expect(client.getTokenizationPublicKey()).resolves.toBe(
+      'wompi-encryption-key',
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      'https://sandbox.wompi.co/v1/tokens/keys/tokenization',
+      expect.objectContaining({
+        headers: { Authorization: 'Bearer pub_test_example' },
+      }),
+    );
+  });
+
+  it('sends only the encrypted payload to Wompi card tokenization', async () => {
+    const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ data: { id: 'tok_test_123' } }), {
+        status: 201,
+      }),
+    );
+    const configService = {
+      get: jest.fn().mockReturnValue('https://sandbox.wompi.co/v1'),
+      getOrThrow: jest.fn().mockReturnValue('pub_test_example'),
+    } as unknown as ConfigService;
+    const client = new WompiClientService(configService);
+    const payload = 'encrypted-jwe-payload';
+
+    await expect(client.tokenizeEncryptedCard(payload)).resolves.toBe(
+      'tok_test_123',
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      'https://sandbox.wompi.co/v1/tokens/cards',
+      expect.objectContaining({
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer pub_test_example',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ payload }),
+      }),
+    );
+  });
+
   it('sends the card transaction with Wompi shipping_address field names', async () => {
     const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(

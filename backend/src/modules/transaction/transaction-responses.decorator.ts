@@ -5,10 +5,18 @@ import {
   CheckoutQuoteResponseDto,
   CreateTransactionResponseDto,
   GetTransactionResponseDto,
+  TokenizedCardResponseDto,
+  TokenizationKeyResponseDto,
 } from './dto/transaction.dto';
 
 export function ApiTransactionResponses(
-  type: 'acceptance' | 'quote' | 'create' | 'get',
+  type:
+    | 'acceptance'
+    | 'tokenization-key'
+    | 'tokenize-card'
+    | 'quote'
+    | 'create'
+    | 'get',
 ) {
   const successResponse =
     type === 'acceptance'
@@ -17,23 +25,35 @@ export function ApiTransactionResponses(
           description: 'Wompi acceptance agreements retrieved',
           type: AcceptanceTermsResponseDto,
         })
-      : type === 'quote'
+      : type === 'tokenization-key'
         ? ApiResponse({
             status: HttpStatus.OK,
-            description: 'Checkout quote calculated',
-            type: CheckoutQuoteResponseDto,
+            description: 'Wompi tokenization public key retrieved',
+            type: TokenizationKeyResponseDto,
           })
-        : type === 'create'
+        : type === 'tokenize-card'
           ? ApiResponse({
-              status: HttpStatus.ACCEPTED,
-              description: 'Transaction accepted and pending processing',
-              type: CreateTransactionResponseDto,
-            })
-          : ApiResponse({
               status: HttpStatus.OK,
-              description: 'Transaction status retrieved from Wompi',
-              type: GetTransactionResponseDto,
-            });
+              description: 'Encrypted card tokenized by Wompi',
+              type: TokenizedCardResponseDto,
+            })
+          : type === 'quote'
+          ? ApiResponse({
+              status: HttpStatus.OK,
+              description: 'Checkout quote calculated',
+              type: CheckoutQuoteResponseDto,
+            })
+          : type === 'create'
+            ? ApiResponse({
+                status: HttpStatus.ACCEPTED,
+                description: 'Transaction accepted and pending processing',
+                type: CreateTransactionResponseDto,
+              })
+            : ApiResponse({
+                status: HttpStatus.OK,
+                description: 'Transaction status retrieved from Wompi',
+                type: GetTransactionResponseDto,
+              });
 
   return applyDecorators(
     successResponse,

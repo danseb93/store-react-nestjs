@@ -76,6 +76,37 @@ export class WompiClientService implements WompiGateway {
     };
   }
 
+  async getTokenizationPublicKey(): Promise<string> {
+    const publicKey = this.configService.getOrThrow<string>('WOMPI_PUBLIC_KEY');
+    const payload = await this.request('/tokens/keys/tokenization', {
+      headers: { Authorization: `Bearer ${publicKey}` },
+    });
+    const data = this.readRecord(
+      this.readRecord(payload, 'tokenization key response').data,
+      'tokenization key data',
+    );
+
+    return this.readString(data.publicKey, 'tokenization public key');
+  }
+
+  async tokenizeEncryptedCard(payload: string): Promise<string> {
+    const publicKey = this.configService.getOrThrow<string>('WOMPI_PUBLIC_KEY');
+    const response = await this.request('/tokens/cards', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${publicKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ payload }),
+    });
+    const data = this.readRecord(
+      this.readRecord(response, 'tokenization response').data,
+      'tokenization data',
+    );
+
+    return this.readString(data.id, 'card token');
+  }
+
   async createTransaction(
     data: CreateWompiTransaction,
   ): Promise<WompiTransaction> {

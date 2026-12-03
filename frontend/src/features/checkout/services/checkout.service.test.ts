@@ -119,25 +119,9 @@ const transactionPayload: CreateTransactionPayload = {
   acceptedPersonalData: true,
 }
 
-function jsonResponse(payload: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => payload,
-  } as Response
-}
-
 describe('checkout API service', () => {
-  const fetchMock = jest.fn<(...args: Parameters<typeof fetch>) => ReturnType<typeof fetch>>()
-
   beforeEach(() => {
     jest.clearAllMocks()
-    fetchMock.mockReset()
-    Object.defineProperty(globalThis, 'fetch', {
-      configurable: true,
-      writable: true,
-      value: fetchMock,
-    })
     importSPKI.mockResolvedValue({ key: 'public key' })
     encrypt.mockResolvedValue('encrypted-card-payload')
   })
@@ -193,46 +177,44 @@ describe('checkout API service', () => {
     )
   })
 
-  it('encrypts the card and returns the token from the Wompi response', async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({ data: { publicKey: '-----BEGIN PUBLIC KEY-----' } }))
-      .mockResolvedValueOnce(jsonResponse({ data: { id: 'tok_test_123' } }))
+  it('encrypts card details in the browser and sends only the JWE to the API', async () => {
+    apiGet.mockResolvedValueOnce({
+      success: true,
+      data: { publicKey: '-----BEGIN PUBLIC KEY-----' },
+    })
+    apiPost.mockResolvedValueOnce({
+      success: true,
+      data: { token: 'tok_test_123' },
+    })
 
     await expect(tokenizeCard(card)).resolves.toBe('tok_test_123')
     expect(importSPKI).toHaveBeenCalledWith('-----BEGIN PUBLIC KEY-----', 'RSA-OAEP-256')
     expect(encrypt).toHaveBeenCalled()
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      1,
-      'https://sandbox.wompi.co/v1/tokens/keys/tokenization',
-      expect.objectContaining({
-        headers: expect.objectContaining({ Authorization: 'Bearer pub_test_example' }),
-      }),
-    )
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
-      'https://sandbox.wompi.co/v1/tokens/cards',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ payload: 'encrypted-card-payload' }),
-      }),
-    )
+    expect(apiGet).toHaveBeenCalledWith('/transactions/tokenization-key')
+    expect(apiPost).toHaveBeenCalledWith('/transactions/tokenize-card', {
+      payload: 'encrypted-card-payload',
+    })
   })
 
-  it('surfaces malformed, rejected, and unreachable Wompi responses explicitly', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ data: null }))
-    await expect(tokenizeCard(card)).rejects.toThrow('respuesta inválida al leer la llave')
-
-    fetchMock.mockResolvedValueOnce(jsonResponse({ data: { publicKey: '' } }))
-    await expect(tokenizeCard(card)).rejects.toThrow('respuesta inválida al leer la llave de tokenización')
-
-    fetchMock.mockResolvedValueOnce(jsonResponse({ data: { publicKey: 'pem' } }))
-      .mockResolvedValueOnce(jsonResponse({}, 502))
-    await expect(tokenizeCard(card)).rejects.toThrow('Wompi no pudo tokenizar la tarjeta (HTTP 502).')
-
-    fetchMock.mockRejectedValueOnce(new Error('offline'))
+  it('surfaces invalid tokenization key and token responses', async () => {
+    apiGet.mockResolvedValueOnce({ success: false, data: null })
     await expect(tokenizeCard(card)).rejects.toThrow(
-      'No fue posible conectar con Wompi para obtener la llave de tokenización.',
+      'La API no devolvió la llave de tokenización de Wompi.',
     )
+
+    apiGet.mockResolvedValueOnce({ success: true, data: { publicKey: '' } })
+    await expect(tokenizeCard(card)).rejects.toThrow(
+      'La API no devolvió la llave de tokenización de Wompi.',
+    )
+
+    apiGet.mockResolvedValueOnce({ success: true, data: { publicKey: 'pem' } })
+    apiPost.mockResolvedValueOnce({ success: false, data: null })
+    await expect(tokenizeCard(card)).rejects.toThrow(
+      'La API no devolvió el token de la tarjeta.',
+    )
+
+    apiGet.mockRejectedValueOnce(new Error('API offline'))
+    await expect(tokenizeCard(card)).rejects.toThrow('API offline')
   })
 
   it('delegates transaction creation, quote, and status requests and validates responses', async () => {

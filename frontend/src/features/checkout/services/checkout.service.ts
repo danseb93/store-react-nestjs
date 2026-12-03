@@ -11,6 +11,8 @@ import type {
   CheckoutQuoteResponse,
   CreateTransactionResponse,
   GetTransactionResponse,
+  TokenizationKeyResponse,
+  TokenizedCardResponse,
   UserResponse,
 } from '../interfaces/checkout-api.interface'
 import type {
@@ -63,55 +65,6 @@ function getWompiPublicKey(): string {
   return checkoutConfig.wompiPublicKey
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function readRecord(value: unknown, description: string): Record<string, unknown> {
-  if (!isRecord(value)) {
-    throw new Error(`Wompi devolvió una respuesta inválida al ${description}.`)
-  }
-
-  return value
-}
-
-function readString(value: unknown, description: string): string {
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new Error(`Wompi devolvió una respuesta inválida al ${description}.`)
-  }
-
-  return value
-}
-
-async function requestWompi(
-  path: string,
-  init: RequestInit,
-  description: string,
-): Promise<unknown> {
-  let response: Response
-  try {
-    response = await fetch(`${checkoutConfig.wompiApiUrl}${path}`, {
-      ...init,
-      signal: AbortSignal.timeout(10_000),
-    })
-  } catch {
-    throw new Error(`No fue posible conectar con Wompi para ${description}.`)
-  }
-
-  let payload: unknown
-  try {
-    payload = await response.json()
-  } catch {
-    throw new Error(`Wompi devolvió una respuesta inválida al ${description}.`)
-  }
-
-  if (!response.ok) {
-    throw new Error(`Wompi no pudo ${description} (HTTP ${response.status}).`)
-  }
-
-  return payload
-}
-
 export async function getWompiAcceptance(
   signal: AbortSignal,
 ): Promise<WompiAcceptance> {
@@ -137,43 +90,29 @@ export async function getWompiAcceptance(
 export async function tokenizeCard(
   card: CardDetails,
 ): Promise<string> {
-  const merchantPublicKey = getWompiPublicKey()
-  const authorization = `Bearer ${merchantPublicKey}`
-  const keyPayload = await requestWompi(
-    '/tokens/keys/tokenization',
-    {
-      headers: {
-        Authorization: authorization,
-        'Content-Type': 'application/json',
-      },
-    },
-    'obtener la llave de tokenización',
+  const keyResponse = await apiGet<TokenizationKeyResponse>(
+    '/transactions/tokenization-key',
   )
-  const keyData = readRecord(readRecord(keyPayload, 'leer la llave').data, 'leer la llave')
-  const publicKeyPem = readString(keyData.publicKey, 'leer la llave de tokenización')
+  const publicKeyPem = keyResponse.data?.publicKey
+  if (!keyResponse.success || typeof publicKeyPem !== 'string' || !publicKeyPem) {
+    throw new Error('La API no devolvió la llave de tokenización de Wompi.')
+  }
+
   const encryptionKey = await importSPKI(publicKeyPem, 'RSA-OAEP-256')
   const encryptedCard = await new EncryptJWT(card)
     .setProtectedHeader({ alg: 'RSA-OAEP-256', enc: 'A256GCM' })
     .encrypt(encryptionKey)
 
-  const tokenPayload = await requestWompi(
-    '/tokens/cards',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: authorization,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ payload: encryptedCard }),
-    },
-    'tokenizar la tarjeta',
+  const tokenResponse = await apiPost<TokenizedCardResponse>(
+    '/transactions/tokenize-card',
+    { payload: encryptedCard },
   )
-  const tokenData = readRecord(
-    readRecord(tokenPayload, 'leer el token de tarjeta').data,
-    'leer el token de tarjeta',
-  )
+  const token = tokenResponse.data?.token
+  if (!tokenResponse.success || typeof token !== 'string' || !token) {
+    throw new Error('La API no devolvió el token de la tarjeta.')
+  }
 
-  return readString(tokenData.id, 'leer el token de tarjeta')
+  return token
 }
 
 export async function createCardTransaction(

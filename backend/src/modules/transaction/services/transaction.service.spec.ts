@@ -94,6 +94,8 @@ describe('TransactionService', () => {
     };
     gateway = {
       getAcceptanceTerms: jest.fn(),
+      getTokenizationPublicKey: jest.fn(),
+      tokenizeEncryptedCard: jest.fn(),
       createTransaction: jest.fn().mockResolvedValue(wompiTransaction),
       getTransaction: jest.fn(),
       getTransactionByReference: jest.fn().mockResolvedValue(null),
@@ -322,6 +324,26 @@ describe('TransactionService', () => {
 
     await expect(service.getAcceptanceTerms()).resolves.toEqual(acceptance);
     expect(gateway.getAcceptanceTerms.mock.calls).toHaveLength(1);
+  });
+
+  it('loads the tokenization public key from the Wompi gateway', async () => {
+    gateway.getTokenizationPublicKey.mockResolvedValue('wompi-encryption-key');
+
+    await expect(service.getTokenizationPublicKey()).resolves.toBe(
+      'wompi-encryption-key',
+    );
+    expect(gateway.getTokenizationPublicKey.mock.calls).toHaveLength(1);
+  });
+
+  it('forwards the encrypted card payload to the Wompi gateway', async () => {
+    gateway.tokenizeEncryptedCard.mockResolvedValue('tok_test_123');
+
+    await expect(service.tokenizeEncryptedCard('a.b.c.d.e')).resolves.toBe(
+      'tok_test_123',
+    );
+    expect(gateway.tokenizeEncryptedCard.mock.calls).toEqual([
+      ['a.b.c.d.e'],
+    ]);
   });
 
   it('reconciles an idempotent retry with the provider and updates the final status', async () => {
