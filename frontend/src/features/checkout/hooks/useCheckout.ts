@@ -165,7 +165,7 @@ export function useCheckout(
     setFormError(null)
     if (!acceptance) return setFormError('No están disponibles los datos de aceptación de Wompi.')
     if (!acceptedTerms || !acceptedPersonalData) return setFormError('Debes aceptar ambos documentos para continuar.')
-    if (!isValidCardHolder(form.cardHolder)) return setFormError('El nombre en la tarjeta debe tener al menos 5 caracteres.')
+    if (!isValidCardHolder(form.cardHolder)) return setFormError('El nombre de la tarjeta es incorrecto.')
     if (!isValidCardNumber(form.cardNumber)) return setFormError('Ingresa un número de tarjeta válido.')
     if (!isValidExpiry(form.expirationMonth, form.expirationYear)) return setFormError('La fecha de vencimiento no es válida o ya expiró.')
     if (!/^\d{3,4}$/.test(form.cvc)) return setFormError('Ingresa un código de seguridad válido.')
@@ -196,7 +196,7 @@ export function useCheckout(
       return
     }
     if (!isValidCardHolder(form.cardHolder)) {
-      setFormError('El nombre en la tarjeta debe tener al menos 5 caracteres.')
+      setFormError('El nombre de la tarjeta es incorrecto.')
       return
     }
     setFormError(null)
@@ -210,8 +210,6 @@ export function useCheckout(
     }
     let transactionRequestStarted = false
     try {
-      const cardToken = await tokenizeCard(card)
-      setForm(EMPTY_PAYMENT)
       const userId = await saveCheckoutUser({
         fullName: delivery.recipientName.trim(),
         email: delivery.customerEmail.trim(),
@@ -219,6 +217,8 @@ export function useCheckout(
         legalId: delivery.legalId.trim(),
         legalIdType: delivery.legalIdType,
       })
+      const cardToken = await tokenizeCard(card)
+      setForm(EMPTY_PAYMENT)
       transactionRequestStarted = true
       dispatch(
         saveCheckoutRecovery({

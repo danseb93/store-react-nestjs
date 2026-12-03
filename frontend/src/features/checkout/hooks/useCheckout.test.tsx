@@ -176,9 +176,7 @@ describe('checkout behavior', () => {
       getCheckout().updatePayment('cardHolder', '  ab  ')
     })
     await act(async () => getCheckout().handlePaymentSubmit(event()))
-    expect(getCheckout().formError).toBe(
-      'El nombre en la tarjeta debe tener al menos 5 caracteres.',
-    )
+    expect(getCheckout().formError).toBe('El nombre de la tarjeta es incorrecto.')
     expect(services.getCheckoutQuote).not.toHaveBeenCalled()
 
     act(() => {
@@ -218,6 +216,9 @@ describe('checkout behavior', () => {
 
     expect(services.tokenizeCard).toHaveBeenCalledWith(
       expect.objectContaining({ number: '4111 1111 1111 1111', cvc: '123' }),
+    )
+    expect(services.saveCheckoutUser.mock.invocationCallOrder[0]).toBeLessThan(
+      services.tokenizeCard.mock.invocationCallOrder[0],
     )
     expect(services.createCardTransaction).toHaveBeenCalledWith(
       expect.objectContaining({
