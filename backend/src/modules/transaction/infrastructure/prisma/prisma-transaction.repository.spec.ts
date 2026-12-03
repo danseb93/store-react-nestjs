@@ -275,4 +275,109 @@ describe('PrismaTransactionRepository', () => {
     );
     expect(productUpdate).not.toHaveBeenCalled();
   });
+
+  it('recovers the existing attempt after a unique-key race', async () => {
+    const findUnique = jest.fn().mockResolvedValue(transactionRow);
+    const prisma = {
+      transaction: { findUnique },
+      $transaction: jest
+        .fn()
+        .mockRejectedValue({ code: 'P2002' }),
+    } as unknown as PrismaService;
+    const repository = new PrismaTransactionRepository(prisma);
+
+    await expect(repository.reserveAndCreate(createRecord)).resolves.toEqual({
+      transaction: expect.objectContaining({ id: transactionRow.id }),
+      created: false,
+    });
+    expect(findUnique).toHaveBeenCalledWith({
+      where: { idempotencyKey: createRecord.idempotencyKey },
+    });
+  });
+
+  it('does not release inventory when an attempt is already terminal', async () => {
+    const productUpdate = jest.fn();
+    const prisma = {
+      $transaction: jest.fn(
+        async (callback: (client: unknown) => Promise<unknown>) =>
+          callback({
+            transaction: {
+              findUnique: jest.fn().mockResolvedValue({
+                ...transactionRow,
+                status: 'APPROVED',
+                items: [{ productId: 'product-1', quantity: 2 }],
+              }),
+            },
+            product: { updateMany: productUpdate },
+          }),
+      ),
+    } as unknown as PrismaService;
+    const repository = new PrismaTransactionRepository(prisma);
+
+    await repository.updateStatus(transactionRow.id, 'DECLINED', 'Declined');
+
+    expect(productUpdate).not.toHaveBeenCalled();
+  });
+
+  it('returns the concurrent transaction status when another reconciliation wins', async () => {
+    const reread = {
+      ...transactionRow,
+      status: 'APPROVED',
+    };
+    const findUniqueOrThrow = jest.fn().mockResolvedValue(reread);
+    const updateMany = jest.fn().mockResolvedValue({ count: 0 });
+    const deliveryUpsert = jest.fn();
+    const prisma = {
+      $transaction: jest.fn(
+        async (callback: (client: unknown) => Promise<unknown>) =>
+          callback({
+            transaction: {
+              findUnique: jest.fn().mockResolvedValue({
+                ...transactionRow,
+                items: [],
+                shippingAddress: {},
+              }),
+              updateMany,
+              findUniqueOrThrow,
+            },
+            product: { updateMany: jest.fn() },
+            delivery: { upsert: deliveryUpsert },
+          }),
+      ),
+    } as unknown as PrismaService;
+    const repository = new PrismaTransactionRepository(prisma);
+
+    await expect(
+      repository.updateStatus(transactionRow.id, 'APPROVED', 'Approved'),
+    ).resolves.toEqual(expect.objectContaining({ status: 'APPROVED' }));
+    expect(findUniqueOrThrow).toHaveBeenCalledTimes(1);
+    expect(deliveryUpsert).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid shipping data rather than creating an approved delivery', async () => {
+    const prisma = {
+      $transaction: jest.fn(
+        async (callback: (client: unknown) => Promise<unknown>) =>
+          callback({
+            transaction: {
+              findUnique: jest.fn().mockResolvedValue({
+                ...transactionRow,
+                customerEmail: 'customer@example.com',
+                items: [],
+                shippingAddress: { address_line_1: 42 },
+              }),
+              updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+              findUniqueOrThrow: jest.fn(),
+            },
+            product: { updateMany: jest.fn() },
+            delivery: { upsert: jest.fn() },
+          }),
+      ),
+    } as unknown as PrismaService;
+    const repository = new PrismaTransactionRepository(prisma);
+
+    await expect(
+      repository.updateStatus(transactionRow.id, 'APPROVED', 'Approved'),
+    ).rejects.toThrow('Invalid address_line_1 persisted for transaction');
+  });
 });

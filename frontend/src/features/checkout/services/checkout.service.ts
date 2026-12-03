@@ -5,6 +5,7 @@ import {
   apiPost,
   ApiRequestError,
 } from '../../../shared/api/api-client'
+import { checkoutConfig } from '../config/checkout.config'
 import type {
   AcceptanceResponse,
   CheckoutQuoteResponse,
@@ -20,11 +21,6 @@ import type {
   Transaction,
   WompiAcceptance,
 } from '../types/checkout.types'
-
-const WOMPI_API_URL = (
-  import.meta.env.VITE_WOMPI_API_URL || 'https://sandbox.wompi.co/v1'
-).replace(/\/+$/, '')
-const WOMPI_PUBLIC_KEY = import.meta.env.VITE_WOMPI_PUBLIC_KEY?.trim()
 
 export async function saveCheckoutUser(
   profile: CreateCustomerProfile,
@@ -60,11 +56,11 @@ export async function saveCheckoutUser(
 }
 
 function getWompiPublicKey(): string {
-  if (!WOMPI_PUBLIC_KEY) {
+  if (!checkoutConfig.wompiPublicKey) {
     throw new Error('Configura VITE_WOMPI_PUBLIC_KEY en frontend/.env.')
   }
 
-  return WOMPI_PUBLIC_KEY
+  return checkoutConfig.wompiPublicKey
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -94,7 +90,7 @@ async function requestWompi(
 ): Promise<unknown> {
   let response: Response
   try {
-    response = await fetch(`${WOMPI_API_URL}${path}`, {
+    response = await fetch(`${checkoutConfig.wompiApiUrl}${path}`, {
       ...init,
       signal: AbortSignal.timeout(10_000),
     })

@@ -272,4 +272,159 @@ describe('TransactionService', () => {
     await expect(service.create(dto)).rejects.toBeInstanceOf(ConflictException);
     expect(gateway.createTransaction.mock.calls).toHaveLength(0);
   });
+
+  it('combines duplicate product lines before checking stock and calculating the quote', async () => {
+    repository.findCheckoutProducts.mockResolvedValue([
+      { id: 'product-1', name: 'Test product', price: 25, quantity: 5 },
+    ]);
+
+    await expect(
+      service.quote({
+        items: [
+          { productId: 'product-1', quantity: 1 },
+          { productId: 'product-1', quantity: 2 },
+        ],
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        items: [
+          expect.objectContaining({ quantity: 3, lineTotalInCents: 7500 }),
+        ],
+        subtotalInCents: 7500,
+      }),
+    );
+    expect(repository.findCheckoutProducts.mock.calls[0]?.[0]).toEqual([
+      'product-1',
+    ]);
+  });
+
+  it('rejects insufficient stock and invalid database prices during quoting', async () => {
+    repository.findCheckoutProducts.mockResolvedValue([
+      { id: 'product-1', name: 'Test product', price: 25, quantity: 1 },
+    ]);
+    await expect(service.quote(dto)).rejects.toBeInstanceOf(ConflictException);
+
+    repository.findCheckoutProducts.mockResolvedValue([
+      { id: 'product-1', name: 'Test product', price: 0, quantity: 5 },
+    ]);
+    await expect(service.quote(dto)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('loads acceptance details from the Wompi gateway', async () => {
+    const acceptance = {
+      acceptanceToken: 'acceptance',
+      acceptanceUrl: 'https://example.test/terms',
+      personalDataAuthToken: 'personal-data',
+      personalDataAuthUrl: 'https://example.test/privacy',
+      publicKey: 'pub_test_example',
+    };
+    gateway.getAcceptanceTerms.mockResolvedValue(acceptance);
+
+    await expect(service.getAcceptanceTerms()).resolves.toEqual(acceptance);
+    expect(gateway.getAcceptanceTerms.mock.calls).toHaveLength(1);
+  });
+
+  it('reconciles an idempotent retry with the provider and updates the final status', async () => {
+    repository.findByIdempotencyKey.mockResolvedValue(providerTransaction);
+    gateway.getTransaction.mockResolvedValue({
+      ...wompiTransaction,
+      status: 'APPROVED',
+      statusMessage: 'Approved',
+    });
+    repository.updateStatus.mockResolvedValue({
+      ...providerTransaction,
+      status: 'APPROVED',
+      statusMessage: 'Approved',
+    });
+
+    const result = await service.create(dto);
+
+    expect(gateway.getTransaction.mock.calls[0]?.[0]).toBe(
+      providerTransaction.wompiTransactionId,
+    );
+    expect(repository.updateStatus.mock.calls[0]).toEqual([
+      providerTransaction.id,
+      'APPROVED',
+      'Approved',
+    ]);
+    expect(result.status).toBe('APPROVED');
+    expect(gateway.createTransaction.mock.calls).toHaveLength(0);
+  });
+
+  it('does not persist provider status when Wompi transaction details do not match', async () => {
+    repository.findById.mockResolvedValue(providerTransaction);
+    gateway.getTransaction.mockResolvedValue({
+      ...wompiTransaction,
+      amountInCents: amountInCents + 1,
+    });
+
+    await expect(service.findById(providerTransaction.id)).rejects.toThrow(
+      'Wompi transaction details do not match the stored checkout',
+    );
+    expect(repository.updateStatus.mock.calls).toHaveLength(0);
+  });
+
+  it('does not attach a provider transaction with a mismatched reference', async () => {
+    gateway.createTransaction.mockResolvedValue({
+      ...wompiTransaction,
+      reference: 'store-someone-elses-checkout',
+    });
+
+    await expect(service.create(dto)).rejects.toThrow(
+      'Wompi transaction details do not match the stored checkout',
+    );
+    expect(repository.attachWompiTransaction.mock.calls).toHaveLength(0);
+  });
+
+  it('leaves the reservation pending when the Wompi create request fails', async () => {
+    const providerError = new Error('Wompi unavailable');
+    gateway.createTransaction.mockRejectedValue(providerError);
+
+    await expect(service.create(dto)).rejects.toBe(providerError);
+
+    expect(repository.reserveAndCreate.mock.calls).toHaveLength(1);
+    expect(repository.attachWompiTransaction.mock.calls).toHaveLength(0);
+  });
+
+  it('reconciles an existing attempt returned by a concurrent reservation', async () => {
+    repository.reserveAndCreate.mockResolvedValue({
+      transaction: { ...providerTransaction, wompiTransactionId: null },
+      created: false,
+    });
+    gateway.getTransactionByReference.mockResolvedValue(wompiTransaction);
+
+    await service.create(dto);
+
+    expect(gateway.createTransaction.mock.calls).toHaveLength(0);
+    expect(repository.attachWompiTransaction.mock.calls[0]).toEqual([
+      providerTransaction.id,
+      wompiTransaction.id,
+      wompiTransaction.status,
+      wompiTransaction.statusMessage,
+      wompiTransaction.redirectUrl,
+    ]);
+  });
+
+  it('rejects invalid checkout configuration at startup', () => {
+    const invalidValues = [
+      ['CHECKOUT_TAX_RATE', '1.1'],
+      ['CHECKOUT_DELIVERY_FEE_COP', '-1'],
+      ['CHECKOUT_RESERVATION_TTL_MINUTES', '0'],
+    ];
+
+    for (const [key, value] of invalidValues) {
+      const config = {
+        get: jest.fn((name: string) => (name === key ? value : undefined)),
+        getOrThrow: jest.fn().mockReturnValue('integrity-secret'),
+      };
+      expect(
+        () =>
+          new TransactionService(
+            repository,
+            gateway,
+            config as unknown as ConfigService,
+          ),
+      ).toThrow();
+    }
+  });
 });
