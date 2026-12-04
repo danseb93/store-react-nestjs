@@ -364,6 +364,25 @@ describe('checkout behavior', () => {
     )
   })
 
+  it('initializes checkout when crypto.randomUUID is unavailable', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(window.crypto, 'randomUUID')
+    Object.defineProperty(window.crypto, 'randomUUID', {
+      configurable: true,
+      value: undefined,
+    })
+
+    try {
+      renderCheckout()
+      expect(screen.getByTestId('checkout-state')).toHaveTextContent('identification')
+    } finally {
+      if (descriptor) {
+        Object.defineProperty(window.crypto, 'randomUUID', descriptor)
+      } else {
+        Reflect.deleteProperty(window.crypto, 'randomUUID')
+      }
+    }
+  })
+
   it('recovers a saved transaction and retries after a recovery failure', async () => {
     store.dispatch(
       saveCheckoutRecovery({
