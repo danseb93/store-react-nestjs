@@ -68,6 +68,15 @@ export const FINAL_STATUSES = new Set<Transaction['status']>([
   'EXPIRED',
 ])
 
+function createIdempotencyKey() {
+  const bytes = window.crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
 export function useCheckout(
   items: CartItem[],
   onClose: () => void,
@@ -106,7 +115,7 @@ export function useCheckout(
   const [recoveryAttempt, setRecoveryAttempt] = useState(0)
   const recoveryKeyAtMount = useRef(recovery?.idempotencyKey ?? null)
   const [idempotencyKey, setIdempotencyKey] = useState(
-    () => recovery?.idempotencyKey ?? window.crypto.randomUUID(),
+    () => recovery?.idempotencyKey ?? createIdempotencyKey(),
   )
   const polling = useCheckoutPolling(transaction, setTransaction, onPaymentApproved)
   const acceptance = acceptanceState.acceptance

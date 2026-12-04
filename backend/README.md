@@ -156,6 +156,24 @@ npm run start:dev
 
 La aplicación escucha en `http://localhost:3000/api/v1` y Swagger en `http://localhost:3000/docs`.
 
+### Backend en Docker Compose
+
+Para ejecutar también el backend en un contenedor, configura `backend/.env` con
+`DATABASE_URL` apuntando al servicio `db` (no a `localhost`):
+
+```env
+DATABASE_URL=postgresql://store_user:store_password@db:5432/store_db?schema=public
+```
+
+Desde la raíz del proyecto, ejecuta:
+
+```bash
+docker compose up --build backend
+```
+
+El contenedor sincroniza el esquema con `prisma db push` al iniciar —el proyecto
+aún no tiene migraciones versionadas— y ejecuta NestJS en modo desarrollo.
+
 ## Variables de entorno
 
 El backend utiliza [`.env`](.env). Los valores incluidos son adecuados para desarrollo local.
